@@ -4,37 +4,69 @@ import bcrypt from 'bcryptjs';
 // Définition des rôles et permissions
 const ROLES = {
   USER: 'user',
-  EDITOR: 'editor', 
-  MODERATOR: 'moderator',
+  MODERATOR: 'moderator', 
+  PUBLISHER: 'publisher',
   ADMIN: 'admin'
 };
 
 const PERMISSIONS = {
+  // Permissions de base (utilisateurs)
+  LIKE_POST: 'like_post',
+  LIKE_COMMENT: 'like_comment',
+  CREATE_COMMENT: 'create_comment',
+  
+  // Permissions de modération
+  DELETE_COMMENT: 'delete_comment',
+  BAN_USERS: 'ban_users',
+  
+  // Permissions de publication
   CREATE_POST: 'create_post',
   EDIT_POST: 'edit_post',
   DELETE_POST: 'delete_post',
-  MODERATE_COMMENTS: 'moderate_comments',
-  BAN_USERS: 'ban_users',
+  
+  // Permissions d'administration
   MANAGE_USERS: 'manage_users',
-  MANAGE_ROLES: 'manage_roles'
+  MANAGE_ROLES: 'manage_roles',
+  MANAGE_SYSTEM: 'manage_system'
 };
 
-// Mapping des rôles vers les permissions
+// Mapping des rôles vers les permissions (hiérarchie ascendante)
 const ROLE_PERMISSIONS = {
-  [ROLES.USER]: [],
-  [ROLES.EDITOR]: [
+  [ROLES.USER]: [
+    PERMISSIONS.LIKE_POST,
+    PERMISSIONS.LIKE_COMMENT,
+    PERMISSIONS.CREATE_COMMENT
+  ],
+  
+  [ROLES.MODERATOR]: [
+    // Droits des utilisateurs +
+    PERMISSIONS.LIKE_POST,
+    PERMISSIONS.LIKE_COMMENT,
+    PERMISSIONS.CREATE_COMMENT,
+    
+    // Droits de modération
+    PERMISSIONS.DELETE_COMMENT,
+    PERMISSIONS.BAN_USERS
+  ],
+  
+  [ROLES.PUBLISHER]: [
+    // Droits des modérateurs +
+    PERMISSIONS.LIKE_POST,
+    PERMISSIONS.LIKE_COMMENT,
+    PERMISSIONS.CREATE_COMMENT,
+    PERMISSIONS.DELETE_COMMENT,
+    PERMISSIONS.BAN_USERS,
+    
+    // Droits de publication
     PERMISSIONS.CREATE_POST,
     PERMISSIONS.EDIT_POST,
     PERMISSIONS.DELETE_POST
   ],
-  [ROLES.MODERATOR]: [
-    PERMISSIONS.CREATE_POST,
-    PERMISSIONS.EDIT_POST,
-    PERMISSIONS.DELETE_POST,
-    PERMISSIONS.MODERATE_COMMENTS,
-    PERMISSIONS.BAN_USERS
-  ],
-  [ROLES.ADMIN]: Object.values(PERMISSIONS)
+  
+  [ROLES.ADMIN]: [
+    // Tous les droits
+    ...Object.values(PERMISSIONS)
+  ]
 };
 
 const userSchema = new mongoose.Schema({
@@ -123,6 +155,29 @@ userSchema.methods.hasPermission = function(permission) {
   return ROLE_PERMISSIONS[this.role]?.includes(permission) || false;
 };
 
+// Permissions de base (utilisateurs)
+userSchema.methods.canLikePost = function() {
+  return this.hasPermission(PERMISSIONS.LIKE_POST) && !this.isBanned && this.isActive;
+};
+
+userSchema.methods.canLikeComment = function() {
+  return this.hasPermission(PERMISSIONS.LIKE_COMMENT) && !this.isBanned && this.isActive;
+};
+
+userSchema.methods.canCreateComment = function() {
+  return this.hasPermission(PERMISSIONS.CREATE_COMMENT) && !this.isBanned && this.isActive;
+};
+
+// Permissions de modération
+userSchema.methods.canDeleteComment = function() {
+  return this.hasPermission(PERMISSIONS.DELETE_COMMENT) && !this.isBanned && this.isActive;
+};
+
+userSchema.methods.canBanUsers = function() {
+  return this.hasPermission(PERMISSIONS.BAN_USERS) && !this.isBanned && this.isActive;
+};
+
+// Permissions de publication
 userSchema.methods.canCreatePost = function() {
   return this.hasPermission(PERMISSIONS.CREATE_POST) && !this.isBanned && this.isActive;
 };
@@ -135,12 +190,17 @@ userSchema.methods.canDeletePost = function() {
   return this.hasPermission(PERMISSIONS.DELETE_POST) && !this.isBanned && this.isActive;
 };
 
-userSchema.methods.canModerateComments = function() {
-  return this.hasPermission(PERMISSIONS.MODERATE_COMMENTS) && !this.isBanned && this.isActive;
+// Permissions d'administration
+userSchema.methods.canManageUsers = function() {
+  return this.hasPermission(PERMISSIONS.MANAGE_USERS) && !this.isBanned && this.isActive;
 };
 
-userSchema.methods.canBanUsers = function() {
-  return this.hasPermission(PERMISSIONS.BAN_USERS) && !this.isBanned && this.isActive;
+userSchema.methods.canManageRoles = function() {
+  return this.hasPermission(PERMISSIONS.MANAGE_ROLES) && !this.isBanned && this.isActive;
+};
+
+userSchema.methods.canManageSystem = function() {
+  return this.hasPermission(PERMISSIONS.MANAGE_SYSTEM) && !this.isBanned && this.isActive;
 };
 
 userSchema.methods.isBannedCurrently = function() {

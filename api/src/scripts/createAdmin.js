@@ -59,7 +59,7 @@ const createTestUsers = async () => {
         firstName: 'Publisher',
         lastName: 'Test',
         role: 'publisher',
-        bio: 'Rédacteur de contenu'
+        bio: 'Rédacteur de contenu - peut créer, modifier et supprimer des posts, modérer les commentaires et bannir des utilisateurs'
       },
       {
         username: 'moderator',
@@ -68,7 +68,7 @@ const createTestUsers = async () => {
         firstName: 'Moderator',
         lastName: 'Test',
         role: 'moderator',
-        bio: 'Modérateur de contenu'
+        bio: 'Modérateur de contenu - peut liker, commenter, supprimer des commentaires et bannir des utilisateurs'
       },
       {
         username: 'user',
@@ -77,7 +77,7 @@ const createTestUsers = async () => {
         firstName: 'User',
         lastName: 'Test',
         role: 'user',
-        bio: 'Utilisateur standard'
+        bio: 'Utilisateur standard - peut liker des posts et commentaires, et créer des commentaires'
       }
     ];
 
@@ -109,6 +109,12 @@ const main = async () => {
   console.log('✍️  Publisher: publisher@jgazette.com / publisher123');
   console.log('🛡️  Moderator: moderator@jgazette.com / moderator123');
   console.log('👤 User: user@jgazette.com / user123');
+  
+  console.log('\n🔐 Permissions par rôle:');
+  console.log('👤 USER: Likes + Commentaires');
+  console.log('🛡️  MODERATOR: USER + Modération + Bannissement');
+  console.log('✍️  PUBLISHER: MODERATOR + Gestion des Posts');
+  console.log('👑 ADMIN: Tous les droits');
   
   process.exit(0);
 };

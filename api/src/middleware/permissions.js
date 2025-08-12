@@ -291,6 +291,114 @@ const checkCommentRate = async (req, res, next) => {
   }
 };
 
+// Middleware pour vérifier si l'utilisateur peut liker un post
+const canLikePost = async (req, res, next) => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({
+        success: false,
+        message: 'Authentification requise'
+      });
+    }
+
+    if (!req.user.canLikePost()) {
+      return res.status(403).json({
+        success: false,
+        message: 'Vous n\'avez pas la permission de liker des articles'
+      });
+    }
+
+    next();
+  } catch (error) {
+    console.error('Erreur lors de la vérification des permissions de like post:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erreur interne du serveur'
+    });
+  }
+};
+
+// Middleware pour vérifier si l'utilisateur peut liker un commentaire
+const canLikeComment = async (req, res, next) => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({
+        success: false,
+        message: 'Authentification requise'
+      });
+    }
+
+    if (!req.user.canLikeComment()) {
+      return res.status(403).json({
+        success: false,
+        message: 'Vous n\'avez pas la permission de liker des commentaires'
+      });
+    }
+
+    next();
+  } catch (error) {
+    console.error('Erreur lors de la vérification des permissions de like commentaire:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erreur interne du serveur'
+    });
+  }
+};
+
+// Middleware pour vérifier si l'utilisateur peut créer un commentaire
+const canCreateComment = async (req, res, next) => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({
+        success: false,
+        message: 'Authentification requise'
+      });
+    }
+
+    if (!req.user.canCreateComment()) {
+      return res.status(403).json({
+        success: false,
+        message: 'Vous n\'avez pas la permission de créer des commentaires'
+      });
+    }
+
+    next();
+  } catch (error) {
+    console.error('Erreur lors de la vérification des permissions de création de commentaire:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erreur interne du serveur'
+    });
+  }
+};
+
+// Middleware pour vérifier si l'utilisateur peut supprimer un commentaire
+const canDeleteComment = async (req, res, next) => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({
+        success: false,
+        message: 'Authentification requise'
+      });
+    }
+
+    if (!req.user.canDeleteComment()) {
+      return res.status(403).json({
+        success: false,
+        message: 'Vous n\'avez pas la permission de supprimer des commentaires'
+      });
+    }
+
+    next();
+  } catch (error) {
+    console.error('Erreur lors de la vérification des permissions de suppression de commentaire:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erreur interne du serveur'
+    });
+  }
+};
+
 export {
   requirePermission,
   canCreatePost,
@@ -300,5 +408,9 @@ export {
   canBanUsers,
   requireAdmin,
   canAccessResource,
-  checkCommentRate
+  checkCommentRate,
+  canLikePost,
+  canLikeComment,
+  canCreateComment,
+  canDeleteComment
 };
