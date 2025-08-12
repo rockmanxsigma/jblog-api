@@ -1,7 +1,8 @@
-import { Component, HostListener, OnInit } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AuthService, User } from '../services/auth.service';
 import { AuthPopupComponent, LoginForm, RegisterForm } from './auth-popup.component';
+import { ToastService } from '../services/toast.service';
 
 @Component({
   selector: 'app-header',
@@ -118,7 +119,10 @@ export class HeaderComponent implements OnInit {
   isAuthPopupVisible = false;
   isUserMenuOpen = false;
 
-  constructor(private authService: AuthService) {}
+  constructor(
+    private authService: AuthService,
+    private toastService: ToastService
+  ) {}
 
   ngOnInit() {
     // S'abonner aux changements d'état d'authentification
@@ -130,7 +134,7 @@ export class HeaderComponent implements OnInit {
       this.currentUser = user;
     });
 
-    console.log('HeaderComponent initialisé avec authentification');
+    console.log('HeaderComponent initialisé avec authentification et toasts');
   }
 
   onLoginClick() {
@@ -148,11 +152,18 @@ export class HeaderComponent implements OnInit {
       next: (response) => {
         console.log('Connexion réussie:', response);
         this.isAuthPopupVisible = false;
-        // La popup se ferme automatiquement après succès
+        
+        // Afficher le toast de succès
+        if (response.user) {
+          this.toastService.showLoginSuccess(response.user.username);
+        }
       },
       error: (error) => {
         console.error('Erreur de connexion:', error);
-        // L'erreur sera affichée dans la popup
+        
+        // Afficher le toast d'erreur
+        const errorMessage = error.error?.message || 'Identifiants incorrects';
+        this.toastService.showLoginError(errorMessage);
       }
     });
   }
@@ -164,11 +175,18 @@ export class HeaderComponent implements OnInit {
       next: (response) => {
         console.log('Inscription réussie:', response);
         this.isAuthPopupVisible = false;
-        // La popup se ferme automatiquement après succès
+        
+        // Afficher le toast de succès
+        if (response.user) {
+          this.toastService.showRegisterSuccess(response.user.username);
+        }
       },
       error: (error) => {
         console.error('Erreur d\'inscription:', error);
-        // L'erreur sera affichée dans la popup
+        
+        // Afficher le toast d'erreur
+        const errorMessage = error.error?.message || 'Erreur lors de la création du compte';
+        this.toastService.showRegisterError(errorMessage);
       }
     });
   }
@@ -180,6 +198,9 @@ export class HeaderComponent implements OnInit {
   logout() {
     this.authService.logout();
     this.isUserMenuOpen = false;
+    
+    // Afficher le toast de succès
+    this.toastService.showLogoutSuccess();
   }
 
   getInitials(username: string): string {
