@@ -94,8 +94,8 @@ interface ApiResponse {
             <svg class="w-24 h-24 text-white" fill="currentColor" viewBox="0 0 24 24">
               <path d="M7 2v11h3v9l7-12h-4l4-8z"/>
             </svg>
-          </div>
-          
+      </div>
+      
           <!-- Overlay avec titre - seulement en bas -->
           <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black via-black/60 to-transparent">
             <div class="p-8 text-white">
@@ -104,21 +104,21 @@ interface ApiResponse {
               </h1>
             </div>
           </div>
-        </div>
-
+      </div>
+      
         <!-- Contenu principal -->
         <div class="p-8">
           <!-- Bouton de retour -->
           <div class="mb-6">
-            <button 
-              (click)="goBack()" 
+        <button 
+          (click)="goBack()"
               class="inline-flex items-center space-x-2 text-gray-600 hover:text-blue-600 transition-colors font-medium"
             >
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
-              </svg>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+          </svg>
               <span>Retour aux articles</span>
-            </button>
+        </button>
           </div>
 
           <!-- Métadonnées -->
@@ -170,19 +170,19 @@ interface ApiResponse {
               </button>
             </div>
           </div>
-
+          
           <!-- Tags -->
           <div class="mb-8">
             <div class="flex flex-wrap gap-2">
               <span 
-                *ngFor="let tag of post.tags" 
+               *ngFor="let tag of post.tags" 
                 class="px-3 py-1 bg-blue-100 text-blue-800 text-sm font-medium rounded-full hover:bg-blue-200 transition-colors cursor-pointer"
               >
                 #{{ tag }}
               </span>
-            </div>
           </div>
-
+        </div>
+        
           <!-- Extrait -->
           <div *ngIf="post.excerpt" class="mb-8">
             <p class="text-xl text-gray-600 leading-relaxed italic">
@@ -204,10 +204,10 @@ interface ApiResponse {
               </svg>
               <p class="text-lg">Contenu en cours de rédaction...</p>
             </div>
-          </div>
-
+         </div>
+        
           <!-- Section commentaires -->
-          <div class="mt-12 pt-8 border-t border-gray-200">
+        <div class="mt-12 pt-8 border-t border-gray-200">
             <h3 class="text-2xl font-bold text-gray-900 mb-6">
               Commentaires ({{ post.comments?.length || 0 }})
             </h3>
@@ -242,12 +242,12 @@ interface ApiResponse {
                 <div class="flex justify-end">
                   <button class="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors">
                     Publier
-                  </button>
-                </div>
-              </div>
+              </button>
             </div>
           </div>
         </div>
+      </div>
+      </div>
       </article>
     </div>
   `,
@@ -293,7 +293,7 @@ export class PostDetailComponent implements OnInit, AfterViewInit {
     // D'abord, essayer de récupérer par slug
     this.http.get<ApiResponse>(`http://localhost:5000/posts/slug/${slug}`)
       .subscribe({
-        next: (response) => {
+          next: (response) => {
           if (response.success && response.data) {
             this.post = response.data;
             console.log('Post chargé par slug:', this.post);
@@ -331,8 +331,8 @@ export class PostDetailComponent implements OnInit, AfterViewInit {
           console.error('Erreur lors du chargement du post:', err);
           this.error = 'Impossible de charger l\'article. Veuillez réessayer.';
           this.loading = false;
-        }
-      });
+      }
+    });
   }
 
   getAuthorInitials(author: any): string {

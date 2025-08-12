@@ -1,16 +1,14 @@
 import { Component, HostListener, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AuthService, User } from '../services/auth.service';
-import { AuthPopupComponent } from './auth-popup.component';
+import { AuthPopupComponent, LoginForm, RegisterForm } from './auth-popup.component';
 
 @Component({
   selector: 'app-header',
   standalone: true,
   imports: [CommonModule, AuthPopupComponent],
   template: `
-    <header 
-      [class]="'fixed top-0 left-0 right-0 z-40 transition-all duration-300 ' + (isScrolled ? 'bg-white/95 backdrop-blur-sm shadow-lg' : 'bg-white')"
-    >
+    <header class="fixed top-0 left-0 right-0 z-40 bg-white shadow-lg">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between items-center h-16">
           <!-- Logo et titre -->
@@ -86,36 +84,39 @@ import { AuthPopupComponent } from './auth-popup.component';
             </div>
 
             <!-- Utilisateur non connecté -->
-            <button 
-              *ngIf="!isAuthenticated"
-              (click)="onLoginClick()"
-              class="w-10 h-10 bg-gray-100 hover:bg-gray-200 text-gray-600 hover:text-blue-600 rounded-full flex items-center justify-center transition-colors"
-            >
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
-              </svg>
-            </button>
+            <div *ngIf="!isAuthenticated" class="relative">
+              <button 
+                (click)="onLoginClick()"
+                class="w-10 h-10 bg-gray-100 hover:bg-gray-200 text-gray-600 hover:text-blue-600 rounded-full flex items-center justify-center transition-colors"
+              >
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                </svg>
+              </button>
+
+              <!-- Popup d'authentification -->
+              <app-auth-popup
+                [isVisible]="isAuthPopupVisible"
+                (close)="closeAuthPopup()"
+                (login)="onLogin($event)"
+                (register)="onRegister($event)"
+              ></app-auth-popup>
+            </div>
           </div>
         </div>
       </div>
-
-      <!-- Popup d'authentification -->
-      <app-auth-popup
-        [isVisible]="isAuthPopupVisible"
-        (close)="closeAuthPopup()"
-        (login)="onLogin($event)"
-        (register)="onRegister($event)"
-      ></app-auth-popup>
     </header>
+
+    <!-- Spacer pour compenser la hauteur du header fixe -->
+    <div class="h-16"></div>
   `,
   styles: []
 })
 export class HeaderComponent implements OnInit {
-  isScrolled = false;
-  isAuthPopupVisible = false;
-  isUserMenuOpen = false;
   isAuthenticated = false;
   currentUser: User | null = null;
+  isAuthPopupVisible = false;
+  isUserMenuOpen = false;
 
   constructor(private authService: AuthService) {}
 
@@ -128,11 +129,8 @@ export class HeaderComponent implements OnInit {
     this.authService.currentUser$.subscribe(user => {
       this.currentUser = user;
     });
-  }
 
-  @HostListener('window:scroll')
-  onWindowScroll() {
-    this.isScrolled = window.scrollY > 10;
+    console.log('HeaderComponent initialisé avec authentification');
   }
 
   onLoginClick() {
@@ -143,14 +141,36 @@ export class HeaderComponent implements OnInit {
     this.isAuthPopupVisible = false;
   }
 
-  onLogin(loginData: any) {
-    console.log('Connexion réussie:', loginData);
-    // La popup se ferme automatiquement après succès
+  onLogin(loginData: LoginForm) {
+    console.log('Tentative de connexion:', loginData);
+    
+    this.authService.login(loginData).subscribe({
+      next: (response) => {
+        console.log('Connexion réussie:', response);
+        this.isAuthPopupVisible = false;
+        // La popup se ferme automatiquement après succès
+      },
+      error: (error) => {
+        console.error('Erreur de connexion:', error);
+        // L'erreur sera affichée dans la popup
+      }
+    });
   }
 
-  onRegister(registerData: any) {
-    console.log('Inscription réussie:', registerData);
-    // La popup se ferme automatiquement après succès
+  onRegister(registerData: RegisterForm) {
+    console.log('Tentative d\'inscription:', registerData);
+    
+    this.authService.register(registerData).subscribe({
+      next: (response) => {
+        console.log('Inscription réussie:', response);
+        this.isAuthPopupVisible = false;
+        // La popup se ferme automatiquement après succès
+      },
+      error: (error) => {
+        console.error('Erreur d\'inscription:', error);
+        // L'erreur sera affichée dans la popup
+      }
+    });
   }
 
   toggleUserMenu() {
