@@ -1,10 +1,14 @@
-import { Component, OnInit, AfterViewInit } from '@angular/core';
+import { Component, OnInit, AfterViewInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient, HttpClientModule } from '@angular/common/http';
 import { ActivatedRoute } from '@angular/router';
 import { MarkdownModule } from 'ngx-markdown';
 import hljs from 'highlight.js';
 import { CommentsComponent } from './comments.component';
+import { PostUpdateService, PostUpdate } from '../services/post-update.service';
+import { CommentService } from '../services/comment.service';
+import { LikeButtonComponent } from './like-button.component';
+import { Subscription } from 'rxjs';
 
 interface Post {
   _id: string;
@@ -39,7 +43,7 @@ interface ApiResponse {
 @Component({
   selector: 'app-post-detail',
   standalone: true,
-  imports: [CommonModule, HttpClientModule, MarkdownModule, CommentsComponent],
+  imports: [CommonModule, HttpClientModule, MarkdownModule, CommentsComponent, LikeButtonComponent],
   template: `
     <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <!-- État de chargement -->
@@ -151,12 +155,12 @@ interface ApiResponse {
 
             <!-- Actions -->
             <div class="flex items-center space-x-4">
-              <button class="flex items-center space-x-2 px-4 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg transition-colors">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
-                </svg>
-                <span>{{ post.likesCount || post.likes.length || 0 }}</span>
-              </button>
+              <app-like-button 
+                [postId]="post._id"
+                [post]="post"
+                [showLoginMessage]="true"
+                (likeToggled)="onLikeToggled($event)"
+              ></app-like-button>
               <button class="flex items-center space-x-2 px-4 py-2 bg-gray-50 hover:bg-gray-100 text-gray-700 rounded-lg transition-colors">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
@@ -219,24 +223,118 @@ interface ApiResponse {
   `,
   styles: []
 })
-export class PostDetailComponent implements OnInit, AfterViewInit {
+export class PostDetailComponent implements OnInit, AfterViewInit, OnDestroy {
   post: Post | null = null;
   loading = false;
   error: string | null = null;
   imageError = false;
+  private postUpdateSubscription?: Subscription;
 
   constructor(
     private http: HttpClient,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
+    private postUpdateService: PostUpdateService,
+    private commentService: CommentService
   ) {}
 
   ngOnInit() {
     this.loadPost();
+    this.subscribeToPostUpdates();
   }
 
   ngAfterViewInit() {
     // Appliquer la coloration syntaxique après le rendu du markdown
     this.applySyntaxHighlighting();
+  }
+
+  ngOnDestroy() {
+    if (this.postUpdateSubscription) {
+      this.postUpdateSubscription.unsubscribe();
+    }
+  }
+
+  /**
+   * S'abonne aux mises à jour du post (commentaires, likes, etc.)
+   */
+  private subscribeToPostUpdates(): void {
+    this.postUpdateSubscription = this.postUpdateService.postUpdates$.subscribe(update => {
+      if (update && this.post && update.postId === this.post._id) {
+        this.handlePostUpdate(update);
+      }
+    });
+  }
+
+  /**
+   * Gère les mises à jour du post
+   */
+  private handlePostUpdate(update: PostUpdate): void {
+    if (!this.post) return;
+    
+    switch (update.type) {
+      case 'comment_added':
+        // Initialiser le tableau de commentaires s'il n'existe pas
+        if (!this.post.comments) {
+          this.post.comments = [];
+        }
+        // Ajouter le nouveau commentaire
+        this.post.comments.unshift(update.data);
+        break;
+        
+      case 'comment_removed':
+        // Supprimer le commentaire du tableau
+        if (this.post.comments) {
+          this.post.comments = this.post.comments.filter(comment => comment._id !== update.data.commentId);
+        }
+        break;
+        
+      case 'like_added':
+        // Incrémenter le compteur de likes
+        if (this.post.likesCount !== undefined) {
+          this.post.likesCount++;
+        } else if (this.post.likes) {
+          this.post.likesCount = this.post.likes.length + 1;
+        }
+        break;
+        
+      case 'like_removed':
+        // Décrémenter le compteur de likes
+        if (this.post.likesCount !== undefined && this.post.likesCount > 0) {
+          this.post.likesCount--;
+        } else if (this.post.likes) {
+          this.post.likesCount = Math.max(0, this.post.likes.length - 1);
+        }
+        break;
+    }
+  }
+
+  /**
+   * Charge les commentaires pour le post affiché
+   */
+  private loadCommentsForPost(): void {
+    if (!this.post) return;
+    
+    console.log('Chargement des commentaires pour le post:', this.post.title);
+    
+    // Initialiser le tableau de commentaires s'il n'existe pas
+    if (!this.post.comments) {
+      this.post.comments = [];
+    }
+    
+    // Charger les commentaires depuis l'API
+    this.commentService.getCommentsByPost(this.post._id).subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          // Mettre à jour le tableau de commentaires du post
+          this.post!.comments = response.data;
+          console.log(`Commentaires chargés pour le post ${this.post!.title}:`, this.post!.comments.length);
+        }
+      },
+      error: (error) => {
+        console.error(`Erreur lors du chargement des commentaires pour le post ${this.post!.title}:`, error);
+        // En cas d'erreur, on garde le tableau vide
+        this.post!.comments = [];
+      }
+    });
   }
 
   loadPost() {
@@ -263,6 +361,10 @@ export class PostDetailComponent implements OnInit, AfterViewInit {
           if (response.success && response.data) {
             this.post = response.data;
             console.log('Post chargé par slug:', this.post);
+            
+            // Charger les commentaires pour ce post
+            this.loadCommentsForPost();
+            
             // Appliquer la coloration syntaxique après le rendu
             setTimeout(() => this.applySyntaxHighlighting(), 200);
           } else {
@@ -286,6 +388,10 @@ export class PostDetailComponent implements OnInit, AfterViewInit {
           if (response.success && response.data) {
             this.post = response.data;
             console.log('Post chargé par ID:', this.post);
+            
+            // Charger les commentaires pour ce post
+            this.loadCommentsForPost();
+            
             // Appliquer la coloration syntaxique après le rendu
             setTimeout(() => this.applySyntaxHighlighting(), 200);
           } else {
@@ -390,5 +496,17 @@ export class PostDetailComponent implements OnInit, AfterViewInit {
       }
     }
     return null;
+  }
+
+  /**
+   * Gère le toggle des likes
+   */
+  onLikeToggled(likeData: {isLiked: boolean, likesCount: number}) {
+    if (!this.post) return;
+    
+    // Mettre à jour le post local
+    this.post.likesCount = likeData.likesCount;
+    
+    console.log(`Like ${likeData.isLiked ? 'ajouté' : 'retiré'} pour le post:`, this.post.title);
   }
 }

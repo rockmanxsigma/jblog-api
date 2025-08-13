@@ -3,6 +3,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, BehaviorSubject } from 'rxjs';
 import { Comment, CreateCommentRequest, CommentResponse, LikeCommentRequest } from '../models/comment.model';
 import { AuthService } from './auth.service';
+import { PostUpdateService } from './post-update.service';
 
 @Injectable({
   providedIn: 'root'
@@ -14,7 +15,8 @@ export class CommentService {
 
   constructor(
     private http: HttpClient,
-    private authService: AuthService
+    private authService: AuthService,
+    private postUpdateService: PostUpdateService
   ) {}
 
   /**
@@ -154,6 +156,11 @@ export class CommentService {
     const updatedComments = [comment, ...currentComments];
     this.commentsSubject.next(updatedComments);
     console.log('CommentService - Liste mise à jour, total:', updatedComments.length);
+    
+    // Notifier que le post a un nouveau commentaire
+    if (comment.post) {
+      this.postUpdateService.notifyCommentAdded(comment.post, comment);
+    }
   }
 
   /**
@@ -172,8 +179,14 @@ export class CommentService {
    */
   removeCommentLocally(commentId: string): void {
     const currentComments = this.commentsSubject.value;
+    const commentToRemove = currentComments.find(comment => comment._id === commentId);
     const filteredComments = currentComments.filter(comment => comment._id !== commentId);
     this.commentsSubject.next(filteredComments);
+    
+    // Notifier que le post a perdu un commentaire
+    if (commentToRemove && commentToRemove.post) {
+      this.postUpdateService.notifyCommentRemoved(commentToRemove.post, commentId);
+    }
   }
 
   /**

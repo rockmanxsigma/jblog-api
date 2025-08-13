@@ -60,6 +60,36 @@ commentSchema.virtual('repliesCount').get(function() {
   return this.replies.length;
 });
 
+// Méthodes pour gérer les likes
+commentSchema.methods.isLikedBy = function(userId) {
+  return this.likes.includes(userId);
+};
+
+commentSchema.methods.addLike = function(userId) {
+  if (!this.isLikedBy(userId)) {
+    this.likes.push(userId);
+    return true;
+  }
+  return false;
+};
+
+commentSchema.methods.removeLike = function(userId) {
+  const index = this.likes.indexOf(userId);
+  if (index > -1) {
+    this.likes.splice(index, 1);
+    return true;
+  }
+  return false;
+};
+
+commentSchema.methods.toggleLike = function(userId) {
+  if (this.isLikedBy(userId)) {
+    return this.removeLike(userId);
+  } else {
+    return this.addLike(userId);
+  }
+};
+
 // S'assurer que les champs virtuels sont inclus dans la sérialisation JSON
 commentSchema.set('toJSON', { virtuals: true });
 commentSchema.set('toObject', { virtuals: true });
