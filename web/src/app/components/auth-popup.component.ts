@@ -1,6 +1,8 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { AuthPopupService, AuthPopupAction } from '../services/auth-popup.service';
+import { Subscription } from 'rxjs';
 
 export interface LoginForm {
   email: string;
@@ -40,7 +42,7 @@ export interface RegisterForm {
       </div>
 
       <!-- Formulaire de connexion -->
-      <div *ngIf="mode === 'login'" class="px-4 space-y-4">
+      <div *ngIf="mode === 'login'" class="px-4 space-y-4" id="login-form-wrapper">
         <div>
           <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
           <input 
@@ -132,7 +134,7 @@ export interface RegisterForm {
   `,
   styles: []
 })
-export class AuthPopupComponent {
+export class AuthPopupComponent implements OnInit, OnDestroy {
   @Input() isVisible = false;
   @Output() close = new EventEmitter<void>();
   @Output() login = new EventEmitter<LoginForm>();
@@ -141,6 +143,7 @@ export class AuthPopupComponent {
   mode: 'login' | 'register' = 'login';
   isLoading = false;
   error = '';
+  private popupSubscription: Subscription = new Subscription();
 
   loginForm: LoginForm = {
     email: '',
@@ -153,6 +156,25 @@ export class AuthPopupComponent {
     password: '',
     confirmPassword: ''
   };
+
+  constructor(private authPopupService: AuthPopupService) {}
+
+  ngOnInit() {
+    // S'abonner aux actions de la popup pour définir le mode initial
+    this.popupSubscription = this.authPopupService.popupAction$.subscribe(action => {
+      if (action === 'login') {
+        this.mode = 'login';
+      } else if (action === 'register') {
+        this.mode = 'register';
+      }
+    });
+  }
+
+  ngOnDestroy() {
+    if (this.popupSubscription) {
+      this.popupSubscription.unsubscribe();
+    }
+  }
 
   setMode(mode: 'login' | 'register') {
     this.mode = mode;

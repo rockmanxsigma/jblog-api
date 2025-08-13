@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Timer Cooldown</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .cooldown-info {
+            background: #fef3c7;
+            border: 1px solid #f59e0b;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        .timer {
+            font-size: 24px;
+            font-weight: bold;
+            color: #d97706;
+            text-align: center;
+            margin: 20px 0;
+        }
+        .button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+        .button:hover {
+            background: #2563eb;
+        }
+        .button:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+        }
+        .status {
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 6px;
+            font-weight: bold;
+        }
+        .status.success {
+            background: #d1fae5;
+            color: #065f46;
+            border: 1px solid #10b981;
+        }
+        .status.warning {
+            background: #fef3c7;
+            color: #92400e;
+            border: 1px solid #f59e0b;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Test du Timer de Cooldown</h1>
+        <p>Cette page simule le comportement du timer de cooldown anti-spam.</p>
+        
+        <div class="cooldown-info">
+            <h3>⏰ Informations du Cooldown</h3>
+            <div class="timer" id="timer">5:00</div>
+            <p><strong>Limite :</strong> 5 minutes entre chaque commentaire</p>
+            <p><strong>Statut :</strong> <span id="status">En attente...</span></p>
+        </div>
+        
+        <div class="status" id="statusBox">
+            <span id="statusText">Prêt à tester le cooldown</span>
+        </div>
+        
+        <div style="text-align: center; margin: 30px 0;">
+            <button class="button" id="testButton" onclick="simulateComment()">
+                Simuler un commentaire
+            </button>
+            <button class="button" onclick="resetCooldown()" style="margin-left: 10px; background: #10b981;">
+                Réinitialiser
+            </button>
+        </div>
+        
+        <div id="log" style="background: #f3f4f6; padding: 15px; border-radius: 6px; font-family: monospace; font-size: 14px; max-height: 200px; overflow-y: auto;">
+            <div>Log des événements :</div>
+        </div>
+    </div>
+
+    <script>
+        let cooldownActive = false;
+        let remainingTime = 300; // 5 minutes en secondes
+        let timerInterval;
+        
+        function log(message) {
+            const logDiv = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            logDiv.innerHTML += `<div>[${timestamp}] ${message}</div>`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+        
+        function updateTimer() {
+            const minutes = Math.floor(remainingTime / 60);
+            const seconds = remainingTime % 60;
+            document.getElementById('timer').textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+        }
+        
+        function updateStatus() {
+            const statusSpan = document.getElementById('status');
+            const statusBox = document.getElementById('statusBox');
+            const statusText = document.getElementById('statusText');
+            const testButton = document.getElementById('testButton');
+            
+            if (cooldownActive) {
+                statusSpan.textContent = 'Cooldown actif';
+                statusBox.className = 'status warning';
+                statusText.textContent = '⏳ Cooldown en cours - Attendez avant de poster un nouveau commentaire';
+                testButton.disabled = true;
+            } else {
+                statusSpan.textContent = 'Prêt à commenter';
+                statusBox.className = 'status success';
+                statusText.textContent = '✅ Prêt à poster un nouveau commentaire !';
+                testButton.disabled = false;
+            }
+        }
+        
+        function startCooldown() {
+            cooldownActive = true;
+            remainingTime = 300; // 5 minutes
+            updateStatus();
+            log('🚫 Cooldown démarré - 5 minutes d\'attente requises');
+            
+            // Démarrer le timer qui se met à jour toutes les 5 secondes
+            timerInterval = setInterval(() => {
+                remainingTime = Math.max(0, remainingTime - 5);
+                updateTimer();
+                
+                if (remainingTime <= 0) {
+                    clearInterval(timerInterval);
+                    cooldownActive = false;
+                    updateStatus();
+                    log('✅ Cooldown terminé - Vous pouvez maintenant poster un nouveau commentaire !');
+                }
+            }, 5000);
+        }
+        
+        function simulateComment() {
+            if (cooldownActive) {
+                log('⚠️ Tentative de commentaire pendant le cooldown - Bloqué !');
+                return;
+            }
+            
+            log('💬 Commentaire simulé avec succès !');
+            startCooldown();
+        }
+        
+        function resetCooldown() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+            }
+            cooldownActive = false;
+            remainingTime = 300;
+            updateTimer();
+            updateStatus();
+            log('🔄 Cooldown réinitialisé');
+        }
+        
+        // Initialisation
+        updateTimer();
+        updateStatus();
+        log('🚀 Page de test chargée');
+    </script>
+</body>
+</html>

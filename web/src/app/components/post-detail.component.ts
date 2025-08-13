@@ -4,6 +4,7 @@ import { HttpClient, HttpClientModule } from '@angular/common/http';
 import { ActivatedRoute } from '@angular/router';
 import { MarkdownModule } from 'ngx-markdown';
 import hljs from 'highlight.js';
+import { CommentsComponent } from './comments.component';
 
 interface Post {
   _id: string;
@@ -38,7 +39,7 @@ interface ApiResponse {
 @Component({
   selector: 'app-post-detail',
   standalone: true,
-  imports: [CommonModule, HttpClientModule, MarkdownModule],
+  imports: [CommonModule, HttpClientModule, MarkdownModule, CommentsComponent],
   template: `
     <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <!-- État de chargement -->
@@ -154,7 +155,7 @@ interface ApiResponse {
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
                 </svg>
-                <span>{{ post.likesCount || post.likes?.length || 0 }}</span>
+                <span>{{ post.likesCount || post.likes.length || 0 }}</span>
               </button>
               <button class="flex items-center space-x-2 px-4 py-2 bg-gray-50 hover:bg-gray-100 text-gray-700 rounded-lg transition-colors">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -207,47 +208,12 @@ interface ApiResponse {
          </div>
         
           <!-- Section commentaires -->
-        <div class="mt-12 pt-8 border-t border-gray-200">
-            <h3 class="text-2xl font-bold text-gray-900 mb-6">
-              Commentaires ({{ post.comments?.length || 0 }})
-            </h3>
-            
-            <div *ngIf="post.comments && post.comments.length > 0" class="space-y-6">
-              <!-- Liste des commentaires -->
-              <div class="space-y-4">
-                <!-- TODO: Implémenter l'affichage des commentaires -->
-                <p class="text-gray-500 text-center py-8">Affichage des commentaires à venir...</p>
-              </div>
-            </div>
-            
-            <div *ngIf="!post.comments || post.comments.length === 0" class="text-center py-8">
-              <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
-                </svg>
-              </div>
-              <p class="text-gray-600">Aucun commentaire pour le moment.</p>
-              <p class="text-sm text-gray-500 mt-2">Soyez le premier à commenter cet article !</p>
-            </div>
-
-            <!-- Formulaire de commentaire -->
-            <div class="mt-8 p-6 bg-gray-50 rounded-lg">
-              <h4 class="text-lg font-medium text-gray-900 mb-4">Ajouter un commentaire</h4>
-              <div class="space-y-4">
-                <textarea 
-                  placeholder="Votre commentaire..."
-                  class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
-                  rows="4"
-                ></textarea>
-                <div class="flex justify-end">
-                  <button class="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors">
-                    Publier
-              </button>
-            </div>
+          <div class="mt-12 pt-8 border-t border-gray-200">
+                        <app-comments 
+              [postId]="post._id" 
+            ></app-comments>
           </div>
         </div>
-      </div>
-      </div>
       </article>
     </div>
   `,
@@ -339,14 +305,14 @@ export class PostDetailComponent implements OnInit, AfterViewInit {
     if (author?.profile?.firstName && author?.profile?.lastName) {
       return (author.profile.firstName.charAt(0) + author.profile.lastName.charAt(0)).toUpperCase();
     }
-    return author?.username?.charAt(0).toUpperCase() || '?';
+    return author.username?.charAt(0).toUpperCase() || '?';
   }
 
   getAuthorFullName(author: any): string {
     if (author?.profile?.firstName && author?.profile?.lastName) {
       return `${author.profile.firstName} ${author.profile.lastName}`;
     }
-    return author?.username || 'Auteur inconnu';
+    return author.username || 'Auteur inconnu';
   }
 
   formatDate(dateString: string): string {
@@ -380,6 +346,8 @@ export class PostDetailComponent implements OnInit, AfterViewInit {
   goBack() {
     window.history.back();
   }
+
+
 
   // Appliquer la coloration syntaxique aux blocs de code
   private applySyntaxHighlighting() {

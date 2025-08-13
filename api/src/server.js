@@ -6,6 +6,7 @@ import dotenv from 'dotenv';
 import connectDB from './config/database.js';
 import postRoutes from './routes/postRoutes.js';
 import authRoutes from './routes/authRoutes.js';
+import commentRoutes from './routes/commentRoutes.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 
 // Configuration des variables d'environnement
@@ -68,6 +69,13 @@ app.get('/', (req, res) => {
         create: '/posts (POST)',
         update: '/posts/:id (PUT)',
         delete: '/posts/:id (DELETE)'
+      },
+      comments: {
+        byPost: '/comments/post/:postId',
+        create: '/comments (POST)',
+        update: '/comments/:id (PUT)',
+        delete: '/comments/:id (DELETE)',
+        like: '/comments/like (POST)'
       }
     }
   });
@@ -76,6 +84,7 @@ app.get('/', (req, res) => {
 // Routes API
 app.use('/auth', authRoutes);
 app.use('/', postRoutes);
+app.use('/comments', commentRoutes);
 
 // Middleware pour les routes non trouvées
 app.use(notFound);

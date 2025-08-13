@@ -2,38 +2,163 @@ import Comment from '../models/Comment.js';
 import Post from '../models/Post.js';
 import User from '../models/User.js';
 
-// Créer un nouveau commentaire
-const createComment = async (req, res) => {
+// Récupérer tous les commentaires d'un post
+export const getCommentsByPost = async (req, res) => {
   try {
-    const { postId, content, parentCommentId } = req.body;
-    const userId = req.user._id;
+    const { postId } = req.params;
+    const { sort = 'newest', page = 1, limit = 20 } = req.query;
 
     // Vérifier que le post existe
     const post = await Post.findById(postId);
     if (!post) {
       return res.status(404).json({
         success: false,
-        message: 'Article non trouvé'
+        message: 'Post non trouvé'
       });
     }
 
-    // Vérifier que l'utilisateur n'est pas banni
-    if (req.user.isBanned) {
-      return res.status(403).json({
-        success: false,
-        message: 'Votre compte a été banni'
-      });
-    }
-
-    // Créer le commentaire
-    const commentData = {
-      post: postId,
-      author: userId,
-      content: content.trim()
+    // Construire la requête
+    const query = { 
+      post: postId, 
+      parentComment: null, // Seulement les commentaires parents
+      isApproved: true 
     };
 
+    // Options de tri
+    let sortOption = {};
+    switch (sort) {
+      case 'oldest':
+        sortOption = { createdAt: 1 };
+        break;
+      case 'likes':
+        sortOption = { 'likesCount': -1, createdAt: -1 };
+        break;
+      case 'newest':
+      default:
+        sortOption = { createdAt: -1 };
+        break;
+    }
+
+    // Pagination
+    const skip = (parseInt(page) - 1) * parseInt(limit);
+
+    // Récupérer les commentaires avec pagination
+    const comments = await Comment.find(query)
+      .populate('author', 'username profile.firstName profile.lastName profile.avatar')
+      .populate({
+        path: 'replies',
+        match: { isApproved: true },
+        populate: { path: 'author', select: 'username profile.firstName profile.lastName profile.avatar' }
+      })
+      .sort(sortOption)
+      .skip(skip)
+      .limit(parseInt(limit));
+
+    // Compter le total de commentaires
+    const totalComments = await Comment.countDocuments(query);
+
+    res.json({
+      success: true,
+      message: 'Commentaires récupérés avec succès',
+      data: comments,
+      pagination: {
+        currentPage: parseInt(page),
+        totalPages: Math.ceil(totalComments / parseInt(limit)),
+        totalComments,
+        hasNext: skip + comments.length < totalComments,
+        hasPrev: parseInt(page) > 1
+      }
+    });
+
+  } catch (error) {
+    console.error('Erreur lors de la récupération des commentaires:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erreur interne du serveur'
+    });
+  }
+};
+
+// Créer un nouveau commentaire
+export const createComment = async (req, res) => {
+  try {
+    const { content, postId, parentCommentId } = req.body;
+    const userId = req.user._id;
+
+    // Validation des données
+    if (!content || !content.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Le contenu du commentaire est requis'
+      });
+    }
+
+    if (content.length > 1000) {
+      return res.status(400).json({
+        success: false,
+        message: 'Le commentaire ne peut pas dépasser 1000 caractères'
+      });
+    }
+
+    // Vérification anti-spam basée sur le rôle de l'utilisateur
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'Utilisateur non trouvé'
+      });
+    }
+
+    // Limite de temps entre commentaires selon le rôle
+    let timeLimitMinutes;
+    switch (user.role) {
+      case 'user':
+        timeLimitMinutes = 5; // 5 minutes pour les utilisateurs normaux
+        break;
+      case 'moderator':
+        timeLimitMinutes = 2; // 2 minutes pour les modérateurs
+        break;
+      case 'publisher':
+      case 'admin':
+        timeLimitMinutes = 1; // 1 minute pour les publishers et admins
+        break;
+      default:
+        timeLimitMinutes = 5; // Par défaut, 5 minutes
+    }
+
+    // Vérifier le dernier commentaire de l'utilisateur
+    const lastComment = await Comment.findOne({ author: userId })
+      .sort({ createdAt: -1 })
+      .limit(1);
+
+    if (lastComment) {
+      const timeSinceLastComment = Date.now() - new Date(lastComment.createdAt).getTime();
+      const timeLimitMs = timeLimitMinutes * 60 * 1000;
+
+      if (timeSinceLastComment < timeLimitMs) {
+        const remainingSeconds = Math.ceil((timeLimitMs - timeSinceLastComment) / 1000);
+        const remainingMinutes = Math.ceil(remainingSeconds / 60);
+        
+        return res.status(429).json({
+          success: false,
+          message: `Veuillez attendre ${remainingMinutes} minute${remainingMinutes > 1 ? 's' : ''} avant de poster un nouveau commentaire`,
+          remainingTime: remainingSeconds,
+          timeLimit: timeLimitMinutes
+        });
+      }
+    }
+
+    // Vérifier que le post existe
+    const post = await Post.findById(postId);
+    if (!post) {
+      return res.status(404).json({
+        success: false,
+        message: 'Post non trouvé'
+      });
+    }
+
+    // Vérifier que le commentaire parent existe si spécifié
     if (parentCommentId) {
-      // Vérifier que le commentaire parent existe
       const parentComment = await Comment.findById(parentCommentId);
       if (!parentComment) {
         return res.status(404).json({
@@ -41,25 +166,27 @@ const createComment = async (req, res) => {
           message: 'Commentaire parent non trouvé'
         });
       }
-      commentData.parentComment = parentCommentId;
     }
 
-    const comment = new Comment(commentData);
-    await comment.save();
-
-    // Mettre à jour les statistiques de l'utilisateur
-    await User.findByIdAndUpdate(userId, {
-      $inc: { 'stats.commentsCount': 1 },
-      $set: { 'stats.lastActivity': new Date() }
+    // Créer le commentaire
+    const newComment = new Comment({
+      content: content.trim(),
+      author: userId,
+      post: postId,
+      parentComment: parentCommentId || null
     });
 
-    // Mettre à jour les statistiques du post
-    await Post.findByIdAndUpdate(postId, {
-      $inc: { commentsCount: 1 }
-    });
+    await newComment.save();
 
-    // Retourner le commentaire avec les informations de l'auteur
-    const populatedComment = await Comment.findById(comment._id)
+    // Si c'est une réponse, ajouter au commentaire parent
+    if (parentCommentId) {
+      await Comment.findByIdAndUpdate(parentCommentId, {
+        $push: { replies: newComment._id }
+      });
+    }
+
+    // Récupérer le commentaire avec les données populées
+    const populatedComment = await Comment.findById(newComment._id)
       .populate('author', 'username profile.firstName profile.lastName profile.avatar');
 
     res.status(201).json({
@@ -77,141 +204,29 @@ const createComment = async (req, res) => {
   }
 };
 
-// Obtenir les commentaires d'un post
-const getCommentsByPost = async (req, res) => {
-  try {
-    const { postId } = req.params;
-    const { page = 1, limit = 20, sort = 'newest' } = req.query;
-
-    // Vérifier que le post existe
-    const post = await Post.findById(postId);
-    if (!post) {
-      return res.status(404).json({
-        success: false,
-        message: 'Article non trouvé'
-      });
-    }
-
-    // Construire la requête
-    const query = { post: postId, status: 'approved' };
-    const sortOptions = {};
-
-    switch (sort) {
-      case 'oldest':
-        sortOptions.createdAt = 1;
-        break;
-      case 'mostLiked':
-        sortOptions['likes.length'] = -1;
-        break;
-      case 'mostDisliked':
-        sortOptions['dislikes.length'] = -1;
-        break;
-      default:
-        sortOptions.createdAt = -1; // newest
-    }
-
-    // Pagination
-    const skip = (parseInt(page) - 1) * parseInt(limit);
-    
-    const comments = await Comment.find(query)
-      .sort(sortOptions)
-      .skip(skip)
-      .limit(parseInt(limit))
-      .populate('author', 'username profile.firstName profile.lastName profile.avatar')
-      .populate({
-        path: 'replies',
-        match: { status: 'approved' },
-        populate: { path: 'author', select: 'username profile.firstName profile.lastName profile.avatar' }
-      });
-
-    const total = await Comment.countDocuments(query);
-
-    res.json({
-      success: true,
-      data: comments,
-      pagination: {
-        currentPage: parseInt(page),
-        totalPages: Math.ceil(total / parseInt(limit)),
-        totalComments: total,
-        hasNext: skip + comments.length < total,
-        hasPrev: parseInt(page) > 1
-      }
-    });
-
-  } catch (error) {
-    console.error('Erreur lors de la récupération des commentaires:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Erreur interne du serveur'
-    });
-  }
-};
-
-// Modérer un commentaire (approuver/rejeter/marquer comme spam)
-const moderateComment = async (req, res) => {
+// Mettre à jour un commentaire
+export const updateComment = async (req, res) => {
   try {
     const { commentId } = req.params;
-    const { action, reason } = req.body;
-    const moderatorId = req.user._id;
-
-    const comment = await Comment.findById(commentId);
-    if (!comment) {
-      return res.status(404).json({
-        success: false,
-        message: 'Commentaire non trouvé'
-      });
-    }
-
-    let result;
-    switch (action) {
-      case 'approve':
-        result = await comment.approve(moderatorId, reason);
-        break;
-      case 'reject':
-        result = await comment.reject(moderatorId, reason);
-        break;
-      case 'spam':
-        result = await comment.markAsSpam(moderatorId, reason);
-        break;
-      default:
-        return res.status(400).json({
-          success: false,
-          message: 'Action de modération invalide'
-        });
-    }
-
-    // Mettre à jour les statistiques du post si nécessaire
-    if (action === 'approve') {
-      await Post.findByIdAndUpdate(comment.post, {
-        $inc: { commentsCount: 1 }
-      });
-    } else if (comment.status === 'approved' && action !== 'approve') {
-      await Post.findByIdAndUpdate(comment.post, {
-        $inc: { commentsCount: -1 }
-      });
-    }
-
-    res.json({
-      success: true,
-      message: `Commentaire ${action === 'approve' ? 'approuvé' : action === 'reject' ? 'rejeté' : 'marqué comme spam'}`,
-      data: result
-    });
-
-  } catch (error) {
-    console.error('Erreur lors de la modération du commentaire:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Erreur interne du serveur'
-    });
-  }
-};
-
-// Supprimer un commentaire
-const deleteComment = async (req, res) => {
-  try {
-    const { commentId } = req.params;
+    const { content } = req.body;
     const userId = req.user._id;
 
+    // Validation des données
+    if (!content || !content.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Le contenu du commentaire est requis'
+      });
+    }
+
+    if (content.length > 1000) {
+      return res.status(400).json({
+        success: false,
+        message: 'Le commentaire ne peut pas dépasser 1000 caractères'
+      });
+    }
+
+    // Récupérer le commentaire
     const comment = await Comment.findById(commentId);
     if (!comment) {
       return res.status(404).json({
@@ -221,30 +236,78 @@ const deleteComment = async (req, res) => {
     }
 
     // Vérifier les permissions
-    const canDelete = req.user.role === 'admin' || 
-                     req.user.role === 'moderator' || 
-                     (req.user.role === 'editor' && comment.author.toString() === userId.toString()) ||
-                     comment.author.toString() === userId.toString();
+    const user = await User.findById(userId);
+    if (comment.author.toString() !== userId.toString() && 
+        !['moderator', 'admin'].includes(user.role)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Vous n\'avez pas la permission de modifier ce commentaire'
+      });
+    }
 
-    if (!canDelete) {
+    // Mettre à jour le commentaire
+    comment.content = content.trim();
+    comment.isEdited = true;
+    await comment.save();
+
+    // Récupérer le commentaire mis à jour avec les données populées
+    const updatedComment = await Comment.findById(commentId)
+      .populate('author', 'username profile.firstName profile.lastName profile.avatar');
+
+    res.json({
+      success: true,
+      message: 'Commentaire mis à jour avec succès',
+      data: updatedComment
+    });
+
+  } catch (error) {
+    console.error('Erreur lors de la mise à jour du commentaire:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erreur interne du serveur'
+    });
+  }
+};
+
+// Supprimer un commentaire
+export const deleteComment = async (req, res) => {
+  try {
+    const { commentId } = req.params;
+    const userId = req.user._id;
+
+    // Récupérer le commentaire
+    const comment = await Comment.findById(commentId);
+    if (!comment) {
+      return res.status(404).json({
+        success: false,
+        message: 'Commentaire non trouvé'
+      });
+    }
+
+    // Vérifier les permissions
+    const user = await User.findById(userId);
+    if (comment.author.toString() !== userId.toString() && 
+        !['moderator', 'admin'].includes(user.role)) {
       return res.status(403).json({
         success: false,
         message: 'Vous n\'avez pas la permission de supprimer ce commentaire'
       });
     }
 
-    // Mettre à jour les statistiques
-    if (comment.status === 'approved') {
-      await Post.findByIdAndUpdate(comment.post, {
-        $inc: { commentsCount: -1 }
-      });
-    }
-
-    await User.findByIdAndUpdate(comment.author, {
-      $inc: { 'stats.commentsCount': -1 }
+    // Supprimer le commentaire et ses réponses
+    await Comment.deleteMany({
+      $or: [
+        { _id: commentId },
+        { parentComment: commentId }
+      ]
     });
 
-    await Comment.findByIdAndDelete(commentId);
+    // Si c'était une réponse, la retirer du commentaire parent
+    if (comment.parentComment) {
+      await Comment.findByIdAndUpdate(comment.parentComment, {
+        $pull: { replies: commentId }
+      });
+    }
 
     res.json({
       success: true,
@@ -260,13 +323,22 @@ const deleteComment = async (req, res) => {
   }
 };
 
-// Modifier un commentaire
-const editComment = async (req, res) => {
+// Like/unlike un commentaire
+export const toggleLike = async (req, res) => {
   try {
     const { commentId } = req.params;
-    const { content, reason } = req.body;
+    const { action } = req.body;
     const userId = req.user._id;
 
+    // Validation de l'action
+    if (!['like', 'unlike'].includes(action)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Action invalide. Utilisez "like" ou "unlike"'
+      });
+    }
+
+    // Vérifier que le commentaire existe
     const comment = await Comment.findById(commentId);
     if (!comment) {
       return res.status(404).json({
@@ -275,166 +347,40 @@ const editComment = async (req, res) => {
       });
     }
 
-    // Vérifier que l'utilisateur peut modifier ce commentaire
-    if (comment.author.toString() !== userId.toString() && 
-        !['admin', 'moderator'].includes(req.user.role)) {
-      return res.status(403).json({
-        success: false,
-        message: 'Vous n\'avez pas la permission de modifier ce commentaire'
-      });
-    }
-
-    // Vérifier que le commentaire n'est pas modéré
-    if (comment.status !== 'approved' && comment.status !== 'pending') {
+    // Vérifier que le commentaire est approuvé
+    if (!comment.isApproved) {
       return res.status(400).json({
         success: false,
-        message: 'Ce commentaire ne peut pas être modifié'
+        message: 'Impossible d\'interagir avec un commentaire non approuvé'
       });
     }
 
-    await comment.edit(content, reason);
-
-    res.json({
-      success: true,
-      message: 'Commentaire modifié avec succès',
-      data: comment
-    });
-
-  } catch (error) {
-    console.error('Erreur lors de la modification du commentaire:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Erreur interne du serveur'
-    });
-  }
-};
-
-// Liker/unliker un commentaire
-const toggleCommentLike = async (req, res) => {
-  try {
-    const { commentId } = req.params;
-    const userId = req.user._id;
-
-    const comment = await Comment.findById(commentId);
-    if (!comment) {
-      return res.status(404).json({
-        success: false,
-        message: 'Commentaire non trouvé'
-      });
+    // Appliquer l'action
+    if (action === 'like') {
+      if (!comment.likes.includes(userId)) {
+        comment.likes.push(userId);
+      }
+    } else {
+      comment.likes = comment.likes.filter(id => id.toString() !== userId.toString());
     }
 
-    if (comment.status !== 'approved') {
-      return res.status(400).json({
-        success: false,
-        message: 'Ce commentaire n\'est pas visible'
-      });
-    }
+    await comment.save();
 
-    await comment.toggleLike(userId);
-
-    // Mettre à jour les statistiques de l'utilisateur
-    const isLiked = comment.isLikedBy(userId);
-    await User.findByIdAndUpdate(userId, {
-      $inc: { 'stats.likesGiven': isLiked ? 1 : -1 }
-    });
-
-    await User.findByIdAndUpdate(comment.author, {
-      $inc: { 'stats.likesReceived': isLiked ? 1 : -1 }
-    });
+    // Récupérer le commentaire mis à jour avec les données populées
+    const updatedComment = await Comment.findById(commentId)
+      .populate('author', 'username profile.firstName profile.lastName profile.avatar');
 
     res.json({
       success: true,
-      message: isLiked ? 'Commentaire liké' : 'Like retiré',
-      data: {
-        likesCount: comment.likes.length,
-        dislikesCount: comment.dislikes.length,
-        isLiked: isLiked,
-        isDisliked: comment.isDislikedBy(userId)
-      }
+      message: `Commentaire ${action === 'like' ? 'liké' : 'unliké'} avec succès`,
+      data: updatedComment
     });
 
   } catch (error) {
-    console.error('Erreur lors du like du commentaire:', error);
+    console.error('Erreur lors du like/unlike du commentaire:', error);
     res.status(500).json({
       success: false,
       message: 'Erreur interne du serveur'
     });
   }
-};
-
-// Obtenir les commentaires en attente de modération
-const getPendingComments = async (req, res) => {
-  try {
-    const { page = 1, limit = 20 } = req.query;
-    const skip = (parseInt(page) - 1) * parseInt(limit);
-
-    const comments = await Comment.findPendingModeration()
-      .skip(skip)
-      .limit(parseInt(limit));
-
-    const total = await Comment.countDocuments({ status: 'pending' });
-
-    res.json({
-      success: true,
-      data: comments,
-      pagination: {
-        currentPage: parseInt(page),
-        totalPages: Math.ceil(total / parseInt(limit)),
-        totalComments: total,
-        hasNext: skip + comments.length < total,
-        hasPrev: parseInt(page) > 1
-      }
-    });
-
-  } catch (error) {
-    console.error('Erreur lors de la récupération des commentaires en attente:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Erreur interne du serveur'
-    });
-  }
-};
-
-// Obtenir les commentaires marqués comme spam
-const getSpamComments = async (req, res) => {
-  try {
-    const { page = 1, limit = 20 } = req.query;
-    const skip = (parseInt(page) - 1) * parseInt(limit);
-
-    const comments = await Comment.findSpamComments()
-      .skip(skip)
-      .limit(parseInt(limit));
-
-    const total = await Comment.countDocuments({ status: 'spam' });
-
-    res.json({
-      success: true,
-      data: comments,
-      pagination: {
-        currentPage: parseInt(page),
-        totalPages: Math.ceil(total / parseInt(limit)),
-        totalComments: total,
-        hasNext: skip + comments.length < total,
-        hasPrev: parseInt(page) > 1
-      }
-    });
-
-  } catch (error) {
-    console.error('Erreur lors de la récupération des commentaires spam:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Erreur interne du serveur'
-    });
-  }
-};
-
-export {
-  createComment,
-  getCommentsByPost,
-  moderateComment,
-  deleteComment,
-  editComment,
-  toggleCommentLike,
-  getPendingComments,
-  getSpamComments
 };

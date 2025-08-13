@@ -1,8 +1,10 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AuthService, User } from '../services/auth.service';
 import { AuthPopupComponent, LoginForm, RegisterForm } from './auth-popup.component';
 import { ToastService } from '../services/toast.service';
+import { AuthPopupService, AuthPopupAction } from '../services/auth-popup.service';
+import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'app-header',
@@ -113,15 +115,17 @@ import { ToastService } from '../services/toast.service';
   `,
   styles: []
 })
-export class HeaderComponent implements OnInit {
+export class HeaderComponent implements OnInit, OnDestroy {
   isAuthenticated = false;
   currentUser: User | null = null;
   isAuthPopupVisible = false;
   isUserMenuOpen = false;
+  private popupSubscription: Subscription = new Subscription();
 
   constructor(
     private authService: AuthService,
-    private toastService: ToastService
+    private toastService: ToastService,
+    private authPopupService: AuthPopupService
   ) {}
 
   ngOnInit() {
@@ -134,7 +138,24 @@ export class HeaderComponent implements OnInit {
       this.currentUser = user;
     });
 
+    // S'abonner aux actions de la popup d'authentification
+    this.popupSubscription = this.authPopupService.popupAction$.subscribe(action => {
+      if (action === 'login' || action === 'register') {
+        this.isAuthPopupVisible = true;
+        // Si c'est une inscription, on peut pré-remplir le formulaire
+        // Cette logique sera gérée dans le composant AuthPopup
+      } else if (action === 'close') {
+        this.isAuthPopupVisible = false;
+      }
+    });
+
     console.log('HeaderComponent initialisé avec authentification et toasts');
+  }
+
+  ngOnDestroy() {
+    if (this.popupSubscription) {
+      this.popupSubscription.unsubscribe();
+    }
   }
 
   onLoginClick() {
