@@ -327,16 +327,7 @@ export const deleteComment = async (req, res) => {
 export const toggleLike = async (req, res) => {
   try {
     const { commentId } = req.params;
-    const { action } = req.body;
-    const userId = req.user._id;
-
-    // Validation de l'action
-    if (!['like', 'unlike'].includes(action)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Action invalide. Utilisez "like" ou "unlike"'
-      });
-    }
+    const userId = req.user.id;
 
     // Vérifier que le commentaire existe
     const comment = await Comment.findById(commentId);
@@ -355,32 +346,55 @@ export const toggleLike = async (req, res) => {
       });
     }
 
-    // Appliquer l'action
-    if (action === 'like') {
-      if (!comment.likes.includes(userId)) {
-        comment.likes.push(userId);
-      }
-    } else {
-      comment.likes = comment.likes.filter(id => id.toString() !== userId.toString());
+    // Vérifier que l'utilisateur n'est pas banni
+    const user = await User.findById(userId);
+    if (user.isBannedCurrently()) {
+      return res.status(403).json({
+        success: false,
+        message: 'Votre compte est actuellement banni'
+      });
     }
 
+    // Basculer le like
+    const wasLiked = comment.isLikedBy(userId);
+    comment.toggleLike(userId);
     await comment.save();
 
-    // Récupérer le commentaire mis à jour avec les données populées
-    const updatedComment = await Comment.findById(commentId)
-      .populate('author', 'username profile.firstName profile.lastName profile.avatar');
+    // Mettre à jour les statistiques de l'utilisateur
+    if (wasLiked) {
+      // Retirer le like
+      user.stats.likesGiven = Math.max(0, user.stats.likesGiven - 1);
+    } else {
+      // Ajouter le like
+      user.stats.likesGiven += 1;
+    }
+    await user.save();
+
+    // Mettre à jour les statistiques de l'auteur du commentaire
+    const commentAuthor = await User.findById(comment.author);
+    if (commentAuthor) {
+      if (wasLiked) {
+        commentAuthor.stats.likesReceived = Math.max(0, commentAuthor.stats.likesReceived - 1);
+      } else {
+        commentAuthor.stats.likesReceived += 1;
+      }
+      await commentAuthor.save();
+    }
 
     res.json({
       success: true,
-      message: `Commentaire ${action === 'like' ? 'liké' : 'unliké'} avec succès`,
-      data: updatedComment
+      message: wasLiked ? 'Like retiré' : 'Commentaire liké',
+      data: {
+        isLiked: !wasLiked,
+        likesCount: comment.likesCount
+      }
     });
 
   } catch (error) {
-    console.error('Erreur lors du like/unlike du commentaire:', error);
+    console.error('Erreur lors du toggle like du commentaire:', error);
     res.status(500).json({
       success: false,
-      message: 'Erreur interne du serveur'
+      message: 'Erreur lors de la gestion du like'
     });
   }
 };

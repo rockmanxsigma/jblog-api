@@ -23,6 +23,6 @@ router.put('/:commentId', authenticateToken, updateComment);
 router.delete('/:commentId', authenticateToken, deleteComment);
 
 // Like/unlike un commentaire (authentification requise)
-router.post('/like', authenticateToken, toggleLike);
+router.post('/:commentId/like', authenticateToken, toggleLike);
 
 export default router;

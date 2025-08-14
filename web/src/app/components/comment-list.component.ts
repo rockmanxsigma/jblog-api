@@ -6,11 +6,12 @@ import { AuthService } from '../services/auth.service';
 import { ToastService } from '../services/toast.service';
 import { Comment } from '../models/comment.model';
 import { CommentFormComponent } from "./comment-form.component";
+import { CommentLikeButtonComponent } from "./comment-like-button.component";
 
 @Component({
   selector: 'app-comment-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, CommentFormComponent],
+  imports: [CommonModule, FormsModule, CommentFormComponent, CommentLikeButtonComponent],
   template: `
     <div class="space-y-6">
       <!-- En-tête des commentaires -->
@@ -139,21 +140,11 @@ import { CommentFormComponent } from "./comment-form.component";
           <div class="flex items-center justify-between">
             <div class="flex items-center space-x-4">
               <!-- Bouton like -->
-              <button 
-                (click)="toggleLike(comment)"
-                [class]="'flex items-center space-x-2 text-sm transition-colors ' + (hasUserLiked(comment) ? 'text-blue-600' : 'text-gray-500 hover:text-blue-600')"
-                [disabled]="!isAuthenticated"
-              >
-                <svg 
-                  [class]="'w-4 h-4 ' + (hasUserLiked(comment) ? 'fill-current' : '')"
-                  fill="none" 
-                  stroke="currentColor" 
-                  viewBox="0 0 24 24"
-                >
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5"></path>
-                </svg>
-                <span>{{ comment.likes.length }}</span>
-              </button>
+              <app-comment-like-button 
+                [commentId]="comment._id"
+                [comment]="comment"
+                (likeToggled)="onCommentLikeToggled($event, comment)"
+              ></app-comment-like-button>
 
               <!-- Bouton répondre -->
               <button 
@@ -351,5 +342,15 @@ export class CommentListComponent implements OnInit, OnDestroy {
 
   trackByCommentId(index: number, comment: Comment): string {
     return comment._id;
+  }
+
+  /**
+   * Gère le toggle des likes des commentaires
+   */
+  onCommentLikeToggled(likeData: {isLiked: boolean, likesCount: number}, comment: Comment) {
+    // Mettre à jour le commentaire local
+    comment.likesCount = likeData.likesCount;
+    
+    console.log(`Like ${likeData.isLiked ? 'ajouté' : 'retiré'} pour le commentaire:`, comment.content.substring(0, 50));
   }
 }

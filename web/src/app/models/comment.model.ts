@@ -11,6 +11,7 @@ export interface Comment {
   parentComment?: string; // ID du commentaire parent (pour les réponses)
   replies?: Comment[]; // Commentaires enfants
   likes: string[]; // IDs des utilisateurs qui ont liké
+  likesCount?: number; // Nombre de likes (champ virtuel)
   isApproved: boolean;
   isEdited: boolean;
   createdAt: string;
