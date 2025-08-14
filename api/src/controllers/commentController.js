@@ -48,7 +48,14 @@ export const getCommentsByPost = async (req, res) => {
       .populate({
         path: 'replies',
         match: { isApproved: true },
-        populate: { path: 'author', select: 'username profile.firstName profile.lastName profile.avatar' }
+        populate: [
+          { path: 'author', select: 'username profile.firstName profile.lastName profile.avatar' },
+          {
+            path: 'replies',
+            match: { isApproved: true },
+            populate: { path: 'author', select: 'username profile.firstName profile.lastName profile.avatar' }
+          }
+        ]
       })
       .sort(sortOption)
       .skip(skip)

@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { PostUpdateService, PostUpdate } from '../services/post-update.service';
 import { CommentService } from '../services/comment.service';
 import { LikeButtonComponent } from './like-button.component';
+import { TagListComponent } from './tag-list.component';
 import { Subscription } from 'rxjs';
 
 interface Post {
@@ -47,7 +48,7 @@ interface ApiResponse {
 @Component({
   selector: 'app-post-list',
   standalone: true,
-  imports: [CommonModule, HttpClientModule, LikeButtonComponent],
+  imports: [CommonModule, HttpClientModule, LikeButtonComponent, TagListComponent],
   template: `
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <!-- En-tête de la section -->
@@ -118,13 +119,12 @@ interface ApiResponse {
           <!-- Contenu du post -->
           <div class="p-6">
             <!-- Tags -->
-            <div class="flex flex-wrap gap-2 mb-3">
-              <span 
-                *ngFor="let tag of post.tags.slice(0, 3)" 
-                class="px-2 py-1 bg-blue-100 text-blue-800 text-xs font-medium rounded-full"
-              >
-                {{ tag }}
-              </span>
+            <div class="mb-3">
+              <app-tag-list 
+                [tags]="post.tags" 
+                [clickable]="true"
+                (tagClicked)="onTagClicked($event)"
+              ></app-tag-list>
             </div>
 
             <!-- Titre -->
@@ -386,6 +386,11 @@ export class PostListComponent implements OnInit, OnDestroy {
       // Fallback vers l'ID si pas de slug
       this.router.navigate(['/post', post._id]);
     }
+  }
+
+  onTagClicked(tag: string) {
+    // Navigation vers la liste des posts par tag
+    this.router.navigate(['/posts/tag', tag]);
   }
 
   trackByPostId(index: number, post: Post): string {

@@ -7,11 +7,12 @@ import { ToastService } from '../services/toast.service';
 import { Comment } from '../models/comment.model';
 import { CommentFormComponent } from "./comment-form.component";
 import { CommentLikeButtonComponent } from "./comment-like-button.component";
+import { CommentReplyFormComponent } from "./comment-reply-form.component";
 
 @Component({
   selector: 'app-comment-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, CommentFormComponent, CommentLikeButtonComponent],
+  imports: [CommonModule, FormsModule, CommentFormComponent, CommentLikeButtonComponent, CommentReplyFormComponent],
   template: `
     <div class="space-y-6">
       <!-- En-tête des commentaires -->
@@ -100,31 +101,22 @@ import { CommentLikeButtonComponent } from "./comment-like-button.component";
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"></path>
                 </svg>
               </button>
-
+              
               <!-- Menu déroulant -->
               <div 
                 *ngIf="openCommentMenu === comment._id"
-                class="absolute right-0 mt-2 w-32 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-10"
+                class="absolute right-0 top-8 w-32 bg-white border border-gray-200 rounded-lg shadow-lg z-10"
               >
                 <button 
-                  *ngIf="canUserEditComment(comment)"
                   (click)="editComment(comment)"
-                  class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center"
+                  class="w-full px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 border-b border-gray-100"
                 >
-                  <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
-                  </svg>
                   Modifier
                 </button>
-                
                 <button 
-                  *ngIf="canUserDeleteComment(comment)"
                   (click)="deleteComment(comment._id)"
-                  class="block w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center"
+                  class="w-full px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50"
                 >
-                  <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-                  </svg>
                   Supprimer
                 </button>
               </div>
@@ -132,42 +124,176 @@ import { CommentLikeButtonComponent } from "./comment-like-button.component";
           </div>
 
           <!-- Contenu du commentaire -->
-          <div class="text-gray-800 mb-4">
-            <p class="whitespace-pre-wrap">{{ comment.content }}</p>
+          <div class="mb-3">
+            <p class="text-gray-800 whitespace-pre-wrap">{{ comment.content }}</p>
           </div>
 
           <!-- Actions du commentaire -->
           <div class="flex items-center justify-between">
             <div class="flex items-center space-x-4">
               <!-- Bouton like -->
-              <app-comment-like-button 
+              <app-comment-like-button
                 [commentId]="comment._id"
                 [comment]="comment"
                 (likeToggled)="onCommentLikeToggled($event, comment)"
               ></app-comment-like-button>
-
+              
               <!-- Bouton répondre -->
               <button 
                 (click)="replyToComment(comment)"
-                class="flex items-center space-x-2 text-sm text-gray-500 hover:text-blue-600 transition-colors"
-                [disabled]="!isAuthenticated"
+                class="flex items-center space-x-1 text-gray-500 hover:text-blue-600 transition-colors"
               >
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path>
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
                 </svg>
-                <span>Répondre</span>
+                <span class="text-sm">Répondre</span>
               </button>
             </div>
+          </div>
 
-            <!-- Message pour utilisateurs non connectés -->
-            <div *ngIf="!isAuthenticated" class="text-xs text-gray-500">
-              <button 
-                (click)="onLoginRequired()"
-                class="text-blue-600 hover:text-blue-700 underline"
-              >
-                Se connecter
-              </button>
-              pour interagir
+          <!-- Formulaire de réponse au commentaire -->
+          <div *ngIf="replyingToComment === comment._id" class="mt-4">
+            <app-comment-reply-form
+              [postId]="postId"
+              [parentCommentId]="comment._id"
+              [replyLevel]="1"
+              (replySubmitted)="onReplySubmitted($event)"
+              (replyCancelled)="onReplyCancelled()"
+            ></app-comment-reply-form>
+          </div>
+
+          <!-- Réponses au commentaire -->
+          <div *ngIf="comment.replies && comment.replies.length > 0" class="mt-4 ml-8 space-y-3">
+            <div 
+              *ngFor="let reply of comment.replies; trackBy: trackByCommentId"
+              class="bg-gray-50 rounded-lg border border-gray-100 p-3"
+            >
+              <!-- En-tête de la réponse -->
+              <div class="flex items-start justify-between mb-2">
+                <div class="flex items-center space-x-2">
+                  <div class="w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-500 text-white rounded-full flex items-center justify-center">
+                    <span class="text-xs font-medium">{{ getInitials(reply.author.username) }}</span>
+                  </div>
+                  <div>
+                    <div class="flex items-center space-x-2">
+                      <span class="font-medium text-gray-900 text-sm">{{ reply.author.username }}</span>
+                      <span class="px-2 py-1 text-xs bg-gray-100 text-gray-600 rounded-full capitalize">
+                        {{ reply.author.role }}
+                      </span>
+                    </div>
+                    <span class="text-xs text-gray-500">{{ formatDate(reply.createdAt) }}</span>
+                  </div>
+                </div>
+
+                <!-- Menu d'actions pour la réponse -->
+                <div *ngIf="canUserModifyComment(reply)" class="relative">
+                  <button 
+                    (click)="toggleCommentMenu(reply._id)"
+                    class="text-gray-400 hover:text-gray-600 transition-colors"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"></path>
+                    </svg>
+                  </button>
+                  
+                  <!-- Menu déroulant pour la réponse -->
+                  <div 
+                    *ngIf="openCommentMenu === reply._id"
+                    class="absolute right-0 top-6 w-32 bg-white border border-gray-200 rounded-lg shadow-lg z-10"
+                  >
+                    <button 
+                      (click)="editComment(reply)"
+                      class="w-full px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 border-b border-gray-100"
+                    >
+                      Modifier
+                    </button>
+                    <button 
+                      (click)="deleteComment(reply._id)"
+                      class="w-full px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50"
+                    >
+                      Supprimer
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Contenu de la réponse -->
+              <div class="mb-2">
+                <p class="text-gray-800 text-sm whitespace-pre-wrap">{{ reply.content }}</p>
+              </div>
+
+              <!-- Actions de la réponse -->
+              <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                  <!-- Bouton like pour la réponse -->
+                  <app-comment-like-button
+                    [commentId]="reply._id"
+                    [comment]="reply"
+                    (likeToggled)="onCommentLikeToggled($event, reply)"
+                  ></app-comment-like-button>
+                  
+                  <!-- Bouton répondre à la réponse -->
+                  <button 
+                    (click)="replyToReply(reply)"
+                    class="flex items-center space-x-1 text-gray-500 hover:text-blue-600 transition-colors"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
+                    </svg>
+                    <span class="text-xs">Répondre</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Formulaire de réponse à la réponse -->
+              <div *ngIf="replyingToReply === reply._id" class="mt-3">
+                <app-comment-reply-form
+                  [postId]="postId"
+                  [parentCommentId]="reply._id"
+                  [replyLevel]="2"
+                  (replySubmitted)="onReplyToReplySubmitted($event)"
+                  (replyCancelled)="onReplyToReplyCancelled()"
+                ></app-comment-reply-form>
+              </div>
+
+              <!-- Réponses aux réponses (niveau 3) -->
+              <div *ngIf="reply.replies && reply.replies.length > 0" class="mt-3 ml-6 space-y-2">
+                <div 
+                  *ngFor="let replyToReply of reply.replies; trackBy: trackByCommentId"
+                  class="bg-white rounded-lg border border-gray-200 p-2"
+                >
+                  <!-- En-tête de la réponse à la réponse -->
+                  <div class="flex items-center space-x-2 mb-1">
+                    <div class="w-6 h-6 bg-gradient-to-r from-blue-400 to-purple-400 text-white rounded-full flex items-center justify-center">
+                      <span class="text-xs font-medium">{{ getInitials(replyToReply.author.username) }}</span>
+                    </div>
+                    <div>
+                      <div class="flex items-center space-x-2">
+                        <span class="font-medium text-gray-900 text-xs">{{ replyToReply.author.username }}</span>
+                        <span class="px-1 py-0.5 text-xs bg-gray-100 text-gray-600 rounded-full capitalize">
+                          {{ replyToReply.author.role }}
+                        </span>
+                      </div>
+                      <span class="text-xs text-gray-500">{{ formatDate(replyToReply.createdAt) }}</span>
+                    </div>
+                  </div>
+
+                  <!-- Contenu de la réponse à la réponse -->
+                  <div class="mb-1">
+                    <p class="text-gray-800 text-xs whitespace-pre-wrap">{{ replyToReply.content }}</p>
+                  </div>
+
+                  <!-- Actions de la réponse à la réponse -->
+                  <div class="flex items-center space-x-3">
+                    <!-- Bouton like pour la réponse à la réponse -->
+                    <app-comment-like-button
+                      [commentId]="replyToReply._id"
+                      [comment]="replyToReply"
+                      (likeToggled)="onCommentLikeToggled($event, replyToReply)"
+                    ></app-comment-like-button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -185,6 +311,9 @@ export class CommentListComponent implements OnInit, OnDestroy {
   currentUser: any = null;
   sortBy = 'newest';
   openCommentMenu: string | null = null;
+  replyingToComment: string | null = null; // ID du commentaire auquel on répond
+  replyingToReply: string | null = null; // ID de la réponse à laquelle on répond
+  commentCooldown: { canComment: boolean; remainingTime?: number } = { canComment: true };
 
   constructor(
     private commentService: CommentService,
@@ -247,7 +376,11 @@ export class CommentListComponent implements OnInit, OnDestroy {
       case 'oldest':
         return sorted.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
       case 'likes':
-        return sorted.sort((a, b) => b.likes.length - a.likes.length);
+        return sorted.sort((a, b) => {
+          const aLikes = a.likesCount !== undefined ? a.likesCount : a.likes.length;
+          const bLikes = b.likesCount !== undefined ? b.likesCount : b.likes.length;
+          return bLikes - aLikes;
+        });
       default:
         return sorted;
     }
@@ -266,38 +399,10 @@ export class CommentListComponent implements OnInit, OnDestroy {
            this.commentService.canUserDeleteComment(comment);
   }
 
-  canUserEditComment(comment: Comment): boolean {
-    return this.commentService.canUserEditComment(comment);
-  }
-
-  canUserDeleteComment(comment: Comment): boolean {
-    return this.commentService.canUserDeleteComment(comment);
-  }
-
-  hasUserLiked(comment: Comment): boolean {
-    return this.commentService.hasUserLikedComment(comment);
-  }
-
-  toggleLike(comment: Comment) {
-    if (!this.isAuthenticated) return;
-
-    const action = this.hasUserLiked(comment) ? 'unlike' : 'like';
-    this.commentService.toggleLike(comment._id, action).subscribe({
-      next: (response) => {
-        if (response.success && response.comment) {
-          this.commentService.updateCommentLocally(response.comment);
-        }
-      },
-      error: (error) => {
-        console.error('Erreur lors du like:', error);
-        this.toastService.error('Erreur', 'Impossible de modifier le like');
-      }
-    });
-  }
-
   editComment(comment: Comment) {
     // TODO: Implémenter l'édition de commentaire
-    this.toastService.info('Fonctionnalité', 'L\'édition de commentaire sera bientôt disponible');
+    console.log('Édition du commentaire:', comment._id);
+    this.openCommentMenu = null;
   }
 
   deleteComment(commentId: string) {
@@ -315,11 +420,61 @@ export class CommentListComponent implements OnInit, OnDestroy {
         }
       });
     }
+    this.openCommentMenu = null;
   }
 
   replyToComment(comment: Comment) {
-    // TODO: Implémenter la réponse aux commentaires
-    this.toastService.info('Fonctionnalité', 'Les réponses aux commentaires seront bientôt disponibles');
+    if (this.replyingToComment === comment._id) {
+      // Si on clique déjà sur répondre, on ferme le formulaire
+      this.replyingToComment = null;
+    } else {
+      // Sinon on ouvre le formulaire de réponse
+      this.replyingToComment = comment._id;
+    }
+  }
+
+  onReplySubmitted(reply: any) {
+    // Fermer le formulaire de réponse
+    this.replyingToComment = null;
+    
+    // Recharger les commentaires pour afficher la nouvelle réponse
+    this.loadComments();
+    
+    // Afficher un toast de confirmation
+    this.toastService.success('Réponse publiée !', 'Votre réponse a été ajoutée avec succès.');
+  }
+
+  onReplyCancelled() {
+    // Fermer le formulaire de réponse
+    this.replyingToComment = null;
+  }
+
+  replyToReply(reply: Comment) {
+    if (this.replyingToReply === reply._id) {
+      // Si on clique déjà sur répondre, on ferme le formulaire
+      this.replyingToReply = null;
+    } else {
+      // Sinon on ouvre le formulaire de réponse à la réponse
+      this.replyingToReply = reply._id;
+      // Fermer le formulaire de réponse au commentaire principal
+      this.replyingToComment = null;
+    }
+  }
+
+  onReplyToReplySubmitted(replyToReply: any) {
+    // Fermer le formulaire de réponse à la réponse
+    this.replyingToReply = null;
+    
+    // Recharger les commentaires pour afficher la nouvelle réponse
+    this.loadComments();
+    
+    // Afficher un toast de confirmation
+    this.toastService.success('Réponse publiée !', 'Votre réponse à la réponse a été ajoutée avec succès.');
+  }
+
+  onReplyToReplyCancelled() {
+    // Fermer le formulaire de réponse à la réponse
+    this.replyingToReply = null;
   }
 
   onLoginRequired() {

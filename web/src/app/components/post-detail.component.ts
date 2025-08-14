@@ -1,13 +1,14 @@
 import { Component, OnInit, AfterViewInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient, HttpClientModule } from '@angular/common/http';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MarkdownModule } from 'ngx-markdown';
 import hljs from 'highlight.js';
 import { CommentsComponent } from './comments.component';
 import { PostUpdateService, PostUpdate } from '../services/post-update.service';
 import { CommentService } from '../services/comment.service';
 import { LikeButtonComponent } from './like-button.component';
+import { TagListComponent } from './tag-list.component';
 import { Subscription } from 'rxjs';
 
 interface Post {
@@ -43,7 +44,7 @@ interface ApiResponse {
 @Component({
   selector: 'app-post-detail',
   standalone: true,
-  imports: [CommonModule, HttpClientModule, MarkdownModule, CommentsComponent, LikeButtonComponent],
+  imports: [CommonModule, HttpClientModule, MarkdownModule, CommentsComponent, LikeButtonComponent, TagListComponent],
   template: `
     <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <!-- État de chargement -->
@@ -178,15 +179,12 @@ interface ApiResponse {
           
           <!-- Tags -->
           <div class="mb-8">
-            <div class="flex flex-wrap gap-2">
-              <span 
-               *ngFor="let tag of post.tags" 
-                class="px-3 py-1 bg-blue-100 text-blue-800 text-sm font-medium rounded-full hover:bg-blue-200 transition-colors cursor-pointer"
-              >
-                #{{ tag }}
-              </span>
+            <app-tag-list 
+              [tags]="post.tags" 
+              [clickable]="true"
+              (tagClicked)="onTagClicked($event)"
+            ></app-tag-list>
           </div>
-        </div>
         
           <!-- Extrait -->
           <div *ngIf="post.excerpt" class="mb-8">
@@ -233,6 +231,7 @@ export class PostDetailComponent implements OnInit, AfterViewInit, OnDestroy {
   constructor(
     private http: HttpClient,
     private route: ActivatedRoute,
+    private router: Router,
     private postUpdateService: PostUpdateService,
     private commentService: CommentService
   ) {}
@@ -508,5 +507,13 @@ export class PostDetailComponent implements OnInit, AfterViewInit, OnDestroy {
     this.post.likesCount = likeData.likesCount;
     
     console.log(`Like ${likeData.isLiked ? 'ajouté' : 'retiré'} pour le post:`, this.post.title);
+  }
+
+  /**
+   * Gère le clic sur un tag
+   */
+  onTagClicked(tag: string) {
+    // Navigation vers la liste des posts par tag
+    this.router.navigate(['/posts/tag', tag]);
   }
 }

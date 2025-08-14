@@ -122,7 +122,7 @@ import { CreateCommentRequest } from '../models/comment.model';
             </svg>
             <div class="text-sm text-yellow-800">
               <p class="font-medium">Limite anti-spam activée</p>
-              <p>Vous devez attendre {{ commentCooldown?.timeLimit || 0 }} minute{{ (commentCooldown?.timeLimit || 0) > 1 ? 's' : '' }} entre chaque commentaire.</p>
+              <p>Vous devez attendre {{ commentCooldown.timeLimit || 0 }} minute{{ (commentCooldown.timeLimit || 0) > 1 ? 's' : '' }} entre chaque commentaire.</p>
               <p class="text-xs mt-1 text-yellow-700">
                 Le formulaire sera réactivé automatiquement une fois le délai écoulé.
               </p>
@@ -143,7 +143,7 @@ export class CommentFormComponent implements OnInit, OnDestroy {
   isSubmitting = false;
   isAuthenticated = false;
   currentUser: any = null;
-  commentCooldown: { canComment: boolean; timeLimit?: number } | null = null;
+  commentCooldown: { canComment: boolean; timeLimit?: number } = { canComment: true };
 
   constructor(
     private commentService: CommentService,
@@ -168,11 +168,13 @@ export class CommentFormComponent implements OnInit, OnDestroy {
 
   checkCooldown() {
     this.commentService.checkCommentCooldown().subscribe(cooldown => {
-      this.commentCooldown = cooldown;
-      
-      // Si le cooldown est actif, vérifier périodiquement s'il est terminé
-      if (cooldown && !cooldown.canComment) {
-        this.startCooldownCheck();
+      if (cooldown) {
+        this.commentCooldown = cooldown;
+        
+        // Si le cooldown est actif, vérifier périodiquement s'il est terminé
+        if (!cooldown.canComment) {
+          this.startCooldownCheck();
+        }
       }
     });
   }
@@ -203,7 +205,7 @@ export class CommentFormComponent implements OnInit, OnDestroy {
     return this.commentContent.trim().length > 0 && 
            this.commentContent.length <= 1000 &&
            this.isAuthenticated &&
-           (!this.commentCooldown || this.commentCooldown.canComment);
+           this.commentCooldown.canComment;
   }
 
   onSubmit() {
