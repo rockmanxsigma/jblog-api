@@ -6,11 +6,12 @@ import { HttpClient } from '@angular/common/http';
 import { Subject, takeUntil } from 'rxjs';
 import { ToastService } from '../services/toast.service';
 import { AuthService } from '../services/auth.service';
+import { ImageUploadComponent } from './image-upload.component';
 
 @Component({
   selector: 'app-post-form',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, ImageUploadComponent],
   template: `
     <div class="max-w-4xl mx-auto p-6">
       <div class="bg-white rounded-lg shadow-lg p-6">
@@ -117,18 +118,16 @@ import { AuthService } from '../services/auth.service';
 
           <!-- Image de couverture -->
           <div>
-            <label for="featuredImage" class="block text-sm font-medium text-gray-700 mb-2">
+            <label class="block text-sm font-medium text-gray-700 mb-2">
               Image de couverture
             </label>
-            <input
-              type="url"
-              id="featuredImage"
-              formControlName="featuredImage"
-              class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              placeholder="https://example.com/image.jpg"
-            />
+            <app-image-upload
+              [currentImageUrl]="postForm.get('featuredImage')?.value"
+              (imageSelected)="onImageSelected($event)"
+              (imageRemoved)="onImageRemoved()"
+            ></app-image-upload>
             <p class="mt-1 text-sm text-gray-500">
-              URL de l'image qui sera affichée en couverture de votre article
+              Sélectionnez une image pour la couverture de votre article (PNG, JPG, GIF jusqu'à 5MB)
             </p>
           </div>
 
@@ -309,6 +308,11 @@ export class PostFormComponent implements OnInit, OnDestroy {
             content: post.content
           });
           this.tags = post.tags || [];
+          
+          // Si l'article a une image, on la stocke pour l'affichage
+          if (post.featuredImage) {
+            (this as any).currentImageUrl = post.featuredImage;
+          }
         }
       },
       error: (error) => {
@@ -360,6 +364,49 @@ export class PostFormComponent implements OnInit, OnDestroy {
     }
 
     this.isSubmitting = true;
+    
+    // Si une image a été sélectionnée, on doit l'uploader d'abord
+    if ((this as any).selectedImageFile) {
+      this.uploadImageAndSubmit();
+      return;
+    }
+    
+    // Sinon, on soumet directement le formulaire
+    this.submitForm();
+  }
+
+  /**
+   * Upload l'image puis soumet le formulaire
+   */
+  private uploadImageAndSubmit(): void {
+    const formData = new FormData();
+    formData.append('image', (this as any).selectedImageFile);
+    
+    this.http.post<any>('http://localhost:5000/upload/image', formData).subscribe({
+      next: (response) => {
+        if (response.success) {
+          // Construire l'URL complète de l'image via l'endpoint CORS
+          const imageUrl = `http://localhost:5000/upload/image/${response.data.filename}`;
+          console.log('URL de l\'image construite:', imageUrl);
+          console.log('Réponse de l\'upload:', response.data);
+          this.postForm.patchValue({ featuredImage: imageUrl });
+          
+          // On soumet le formulaire
+          this.submitForm();
+        }
+      },
+      error: (error) => {
+        this.isSubmitting = false;
+        this.toastService.error('Erreur', 'Impossible d\'uploader l\'image');
+        console.error('Erreur lors de l\'upload:', error);
+      }
+    });
+  }
+
+  /**
+   * Soumet le formulaire avec les données
+   */
+  private submitForm(): void {
     const formData = {
       ...this.postForm.value,
       tags: this.tags
@@ -453,6 +500,26 @@ export class PostFormComponent implements OnInit, OnDestroy {
    */
   getSubmittingText(): string {
     return this.isEditing ? 'Mise à jour...' : 'Création...';
+  }
+
+  /**
+   * Gère la sélection d'une image
+   */
+  onImageSelected(file: File): void {
+    // Pour l'instant, on stocke le fichier dans une propriété
+    // TODO: Implémenter l'upload vers le serveur
+    console.log('Image sélectionnée:', file.name);
+    
+    // On peut aussi stocker le fichier pour l'envoyer plus tard
+    (this as any).selectedImageFile = file;
+  }
+
+  /**
+   * Gère la suppression d'une image
+   */
+  onImageRemoved(): void {
+    this.postForm.patchValue({ featuredImage: '' });
+    (this as any).selectedImageFile = undefined;
   }
 
   /**

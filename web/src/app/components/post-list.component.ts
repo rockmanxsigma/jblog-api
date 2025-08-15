@@ -97,23 +97,29 @@ interface ApiResponse {
         >
           <!-- Image de couverture -->
           <div class="h-48 bg-gradient-to-br from-blue-100 to-purple-100 flex items-center justify-center overflow-hidden">
-            <img 
-              *ngIf="post.featuredImage && !post.imageError" 
-              [src]="post.featuredImage" 
-              [alt]="post.title"
-              class="w-full h-full object-cover"
-              (error)="onImageError(post)"
-              (load)="onImageLoad(post)"
-            />
-                         <div 
-               *ngIf="!post.featuredImage || post.imageError" 
-               class="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-500 to-blue-600"
-             >
-               <!-- Logo éclair de jBlog -->
-               <svg class="w-10 h-10 text-white" fill="currentColor" viewBox="0 0 24 24">
-                 <path d="M7 2v11h3v9l7-12h-4l4-8z"/>
+            <!-- Debug info -->
+            <div class="absolute top-2 left-2 bg-black bg-opacity-50 text-white text-xs p-1 rounded z-10">
+              {{ post.featuredImage || 'No image' }}
+            </div>
+            
+                           <img 
+                 *ngIf="post.featuredImage && !post.imageError" 
+                 [src]="post.featuredImage" 
+                 [alt]="post.title"
+                 class="w-full h-full object-cover"
+                 (error)="onImageError(post)"
+                 (load)="onImageLoad(post)"
+                 crossorigin="anonymous"
+               />
+            <div 
+              *ngIf="!post.featuredImage || post.imageError" 
+              class="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-500 to-blue-600"
+            >
+              <!-- Logo éclair de jBlog -->
+              <svg class="w-10 h-10 text-white" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M7 2v11h3v9l7-12h-4l4-8z"/>
                </svg>
-             </div>
+            </div>
           </div>
 
           <!-- Contenu du post -->

@@ -8,6 +8,7 @@ import postRoutes from './routes/postRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import commentRoutes from './routes/commentRoutes.js';
 import moderationRoutes from './routes/moderationRoutes.js';
+import uploadRoutes from './routes/uploadRoutes.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 
 // Configuration des variables d'environnement
@@ -44,6 +45,20 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // Middleware pour servir les fichiers statiques
 app.use(express.static('public'));
+
+// Middleware pour servir les images uploadées (supprimé - on utilise l'endpoint API)
+// app.use('/uploads', express.static('uploads'));
+
+// Route de test pour vérifier l'accès aux images
+app.get('/test-image', (req, res) => {
+  res.json({
+    success: true,
+    message: 'Test d\'accès aux images',
+    uploadsPath: 'uploads',
+    testImage: '/uploads/images/image-1755273331764-817203373.jpg',
+    fullUrl: `http://localhost:${PORT}/uploads/images/image-1755273331764-817203373.jpg`
+  });
+});
 
 // Route pour le favicon
 app.get('/favicon.ico', (req, res) => {
@@ -86,6 +101,10 @@ app.get('/', (req, res) => {
         report: '/moderation/comments/:id/report (POST)',
         resolveReport: '/moderation/comments/:id/reports/:reportId/resolve (POST)',
         stats: '/moderation/stats'
+      },
+      upload: {
+        image: '/upload/image (POST)',
+        deleteImage: '/upload/image/:filename (DELETE)'
       }
     }
   });
@@ -96,6 +115,7 @@ app.use('/auth', authRoutes);
 app.use('/', postRoutes);
 app.use('/comments', commentRoutes);
 app.use('/moderation', moderationRoutes);
+app.use('/upload', uploadRoutes);
 
 // Middleware pour les routes non trouvées
 app.use(notFound);

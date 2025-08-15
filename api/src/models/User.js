@@ -197,6 +197,11 @@ userSchema.methods.canDeletePost = function() {
   return this.hasPermission(PERMISSIONS.DELETE_POST) && !this.isBanned && this.isActive;
 };
 
+// Méthode de convenance pour les permissions de publication
+userSchema.methods.canPublish = function() {
+  return this.hasPermission(PERMISSIONS.CREATE_POST) && !this.isBanned && this.isActive;
+};
+
 // Permissions d'administration
 userSchema.methods.canManageUsers = function() {
   return this.hasPermission(PERMISSIONS.MANAGE_USERS) && !this.isBanned && this.isActive;
