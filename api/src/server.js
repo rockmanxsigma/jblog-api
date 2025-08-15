@@ -7,6 +7,7 @@ import connectDB from './config/database.js';
 import postRoutes from './routes/postRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import commentRoutes from './routes/commentRoutes.js';
+import moderationRoutes from './routes/moderationRoutes.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 
 // Configuration des variables d'environnement
@@ -76,6 +77,15 @@ app.get('/', (req, res) => {
         update: '/comments/:id (PUT)',
         delete: '/comments/:id (DELETE)',
         like: '/comments/like (POST)'
+      },
+      moderation: {
+        pending: '/moderation/comments/pending',
+        reported: '/moderation/comments/reported',
+        approve: '/moderation/comments/:id/approve (POST)',
+        reject: '/moderation/comments/:id/reject (POST)',
+        report: '/moderation/comments/:id/report (POST)',
+        resolveReport: '/moderation/comments/:id/reports/:reportId/resolve (POST)',
+        stats: '/moderation/stats'
       }
     }
   });
@@ -85,6 +95,7 @@ app.get('/', (req, res) => {
 app.use('/auth', authRoutes);
 app.use('/', postRoutes);
 app.use('/comments', commentRoutes);
+app.use('/moderation', moderationRoutes);
 
 // Middleware pour les routes non trouvées
 app.use(notFound);

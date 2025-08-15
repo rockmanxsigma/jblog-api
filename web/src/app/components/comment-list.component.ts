@@ -8,11 +8,12 @@ import { Comment } from '../models/comment.model';
 import { CommentFormComponent } from "./comment-form.component";
 import { CommentLikeButtonComponent } from "./comment-like-button.component";
 import { CommentReplyFormComponent } from "./comment-reply-form.component";
+import { CommentReportComponent } from "./comment-report.component";
 
 @Component({
   selector: 'app-comment-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, CommentFormComponent, CommentLikeButtonComponent, CommentReplyFormComponent],
+  imports: [CommonModule, FormsModule, CommentFormComponent, CommentLikeButtonComponent, CommentReplyFormComponent, CommentReportComponent],
   template: `
     <div class="space-y-6">
       <!-- En-tête des commentaires -->
@@ -148,6 +149,14 @@ import { CommentReplyFormComponent } from "./comment-reply-form.component";
                 </svg>
                 <span class="text-sm">Répondre</span>
               </button>
+            </div>
+
+            <!-- Composant de signalement -->
+            <div class="flex items-center">
+              <app-comment-report
+                [commentId]="comment._id"
+                (reportSubmitted)="onReportSubmitted()"
+              ></app-comment-report>
             </div>
           </div>
 
@@ -507,5 +516,13 @@ export class CommentListComponent implements OnInit, OnDestroy {
     comment.likesCount = likeData.likesCount;
     
     console.log(`Like ${likeData.isLiked ? 'ajouté' : 'retiré'} pour le commentaire:`, comment.content.substring(0, 50));
+  }
+
+  /**
+   * Gère la soumission d'un signalement
+   */
+  onReportSubmitted() {
+    // Afficher un toast de confirmation
+    this.toastService.success('Signalement envoyé', 'Votre signalement a été transmis à notre équipe de modération.');
   }
 }

@@ -74,6 +74,41 @@ import { Subscription } from 'rxjs';
                   Paramètres
                 </a>
                 
+                <!-- Liens de gestion des articles (visible uniquement pour les publishers) -->
+                <a 
+                  *ngIf="canPublishPosts()"
+                  href="/posts/new" 
+                  class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center"
+                >
+                  <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                  </svg>
+                  Nouvel article
+                </a>
+                
+                <a 
+                  *ngIf="canPublishPosts()"
+                  href="/my-posts" 
+                  class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center"
+                >
+                  <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                  </svg>
+                  Mes articles
+                </a>
+                
+                <!-- Lien de modération (visible uniquement pour les modérateurs) -->
+                <a 
+                  *ngIf="canModerate()"
+                  href="/moderation" 
+                  class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center"
+                >
+                  <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                  </svg>
+                  Modération
+                </a>
+                
                 <button 
                   (click)="logout()"
                   class="block w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center"
@@ -231,5 +266,19 @@ export class HeaderComponent implements OnInit, OnDestroy {
       .join('')
       .toUpperCase()
       .slice(0, 2);
+  }
+
+  /**
+   * Vérifie si l'utilisateur peut accéder à la modération
+   */
+  canModerate(): boolean {
+    return this.currentUser ? this.authService.hasPermission('moderate_comments') : false;
+  }
+
+  /**
+   * Vérifie si l'utilisateur peut publier des articles
+   */
+  canPublishPosts(): boolean {
+    return this.currentUser ? this.authService.hasPermission('publish_posts') : false;
   }
 }

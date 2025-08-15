@@ -1,4 +1,4 @@
-# Système de Rôles et Permissions - jBlog API
+# Système de Rôles et Permissions - Blog API
 
 ## Vue d'ensemble
 

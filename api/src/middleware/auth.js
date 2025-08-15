@@ -146,3 +146,9 @@ export const optionalAuth = async (req, res, next) => {
     next();
   }
 };
+
+// Fonction utilitaire pour vérifier les permissions
+export const hasPermission = (user, permission) => {
+  if (!user) return false;
+  return user.hasPermission ? user.hasPermission(permission) : false;
+};

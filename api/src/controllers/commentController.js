@@ -175,7 +175,7 @@ export const createComment = async (req, res) => {
       }
     }
 
-    // Créer le commentaire
+    // Créer le commentaire (approuvé par défaut)
     const newComment = new Comment({
       content: content.trim(),
       author: userId,
@@ -198,7 +198,7 @@ export const createComment = async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message: 'Commentaire créé avec succès',
+      message: 'Commentaire créé et affiché avec succès',
       data: populatedComment
     });
 

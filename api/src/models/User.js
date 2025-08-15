@@ -17,6 +17,7 @@ const PERMISSIONS = {
   
   // Permissions de modération
   DELETE_COMMENT: 'delete_comment',
+  MODERATE_COMMENTS: 'moderate_comments',
   BAN_USERS: 'ban_users',
   
   // Permissions de publication
@@ -46,6 +47,7 @@ const ROLE_PERMISSIONS = {
     
     // Droits de modération
     PERMISSIONS.DELETE_COMMENT,
+    PERMISSIONS.MODERATE_COMMENTS,
     PERMISSIONS.BAN_USERS
   ],
   
@@ -55,6 +57,7 @@ const ROLE_PERMISSIONS = {
     PERMISSIONS.LIKE_COMMENT,
     PERMISSIONS.CREATE_COMMENT,
     PERMISSIONS.DELETE_COMMENT,
+    PERMISSIONS.MODERATE_COMMENTS,
     PERMISSIONS.BAN_USERS,
     
     // Droits de publication
@@ -175,6 +178,10 @@ userSchema.methods.canDeleteComment = function() {
 
 userSchema.methods.canBanUsers = function() {
   return this.hasPermission(PERMISSIONS.BAN_USERS) && !this.isBanned && this.isActive;
+};
+
+userSchema.methods.canModerate = function() {
+  return this.hasPermission(PERMISSIONS.MODERATE_COMMENTS) && !this.isBanned && this.isActive;
 };
 
 // Permissions de publication

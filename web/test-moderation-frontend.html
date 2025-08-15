@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Modération Frontend - JGazette</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50">
+    <div class="min-h-screen py-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-8">
+                <h1 class="text-3xl font-bold text-gray-900">Test Frontend Modération</h1>
+                <p class="mt-2 text-gray-600">Page de test pour vérifier les composants de modération</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Test Dashboard -->
+                <div class="bg-white rounded-lg shadow p-6">
+                    <h3 class="text-lg font-medium text-gray-900 mb-4">Dashboard de Modération</h3>
+                    <p class="text-gray-600 mb-4">Composant principal avec statistiques et navigation</p>
+                    <a href="/moderation" class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+                        Tester le Dashboard
+                    </a>
+                </div>
+
+                <!-- Test Commentaires en attente -->
+                <div class="bg-white rounded-lg shadow p-6">
+                    <h3 class="text-lg font-medium text-gray-900 mb-4">Commentaires en attente</h3>
+                    <p class="text-gray-600 mb-4">Gestion des commentaires nécessitant une approbation</p>
+                    <a href="/moderation/pending" class="inline-flex items-center px-4 py-2 bg-yellow-600 text-white rounded-md hover:bg-yellow-700">
+                        Tester les commentaires en attente
+                    </a>
+                </div>
+
+                <!-- Test Commentaires signalés -->
+                <div class="bg-white rounded-lg shadow p-6">
+                    <h3 class="text-lg font-medium text-gray-900 mb-4">Commentaires signalés</h3>
+                    <p class="text-gray-600 mb-4">Gestion des signalements et modération</p>
+                    <a href="/moderation/reported" class="inline-flex items-center px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700">
+                        Tester les commentaires signalés
+                    </a>
+                </div>
+            </div>
+
+            <div class="mt-8 bg-white rounded-lg shadow p-6">
+                <h3 class="text-lg font-medium text-gray-900 mb-4">Instructions de test</h3>
+                <div class="space-y-3 text-sm text-gray-600">
+                    <p><strong>1.</strong> Assurez-vous que l'API backend est démarrée sur le port 5000</p>
+                    <p><strong>2.</strong> Connectez-vous avec un compte ayant les permissions de modération (moderator, publisher, admin)</p>
+                    <p><strong>3.</strong> Testez les différentes fonctionnalités de modération</p>
+                    <p><strong>4.</strong> Vérifiez que les composants s'affichent correctement</p>
+                    <p><strong>5.</strong> Testez les actions de modération (approuver, rejeter, résoudre les signalements)</p>
+                </div>
+            </div>
+
+            <div class="mt-8 bg-blue-50 border border-blue-200 rounded-lg p-6">
+                <h3 class="text-lg font-medium text-blue-900 mb-4">Composants implémentés</h3>
+                <ul class="space-y-2 text-sm text-blue-800">
+                    <li>✅ <strong>ModerationService</strong> - Service pour l'API de modération</li>
+                    <li>✅ <strong>ModerationDashboardComponent</strong> - Dashboard principal avec statistiques</li>
+                    <li>✅ <strong>PendingCommentsComponent</strong> - Gestion des commentaires en attente</li>
+                    <li>✅ <strong>ReportedCommentsComponent</strong> - Gestion des commentaires signalés</li>
+                    <li>✅ <strong>CommentReportComponent</strong> - Formulaire de signalement</li>
+                    <li>✅ <strong>Routes de modération</strong> - Navigation dans l'application</li>
+                    <li>✅ <strong>Intégration dans le header</strong> - Lien de modération pour les modérateurs</li>
+                    <li>✅ <strong>Intégration dans les commentaires</strong> - Bouton de signalement sur chaque commentaire</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
