@@ -5,6 +5,7 @@ import { RouterOutlet } from '@angular/router';
 
 @Component({
   selector: 'app-root',
+  standalone: true,
   imports: [HeaderComponent, ToastContainerComponent, RouterOutlet],
   templateUrl: './app.html',
   styleUrl: './app.css'

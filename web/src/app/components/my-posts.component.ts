@@ -190,7 +190,7 @@ export class MyPostsComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     // Vérifier les permissions
-    if (!this.authService.hasPermission('publish_posts')) {
+    if (!this.authService.hasPermission('create_post')) {
       this.toastService.error('Permission refusée', 'Vous n\'avez pas les droits pour gérer des articles');
       return;
     }

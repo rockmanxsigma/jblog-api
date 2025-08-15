@@ -17,10 +17,10 @@ import { AuthService } from '../services/auth.service';
         <!-- En-tête -->
         <div class="mb-6">
           <h1 class="text-3xl font-bold text-gray-900 mb-2">
-            {{ isEditing ? 'Modifier l\'article' : 'Créer un nouvel article' }}
+            {{ getTitle() }}
           </h1>
           <p class="text-gray-600">
-            {{ isEditing ? 'Modifiez votre article et sauvegardez les changements.' : 'Rédigez votre article et publiez-le.' }}
+            {{ getDescription() }}
           </p>
         </div>
 
@@ -209,10 +209,10 @@ import { AuthService } from '../services/auth.service';
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                   </svg>
-                  {{ isEditing ? 'Mise à jour...' : 'Création...' }}
+                  {{ getSubmittingText() }}
                 </span>
                 <span *ngIf="!isSubmitting">
-                  {{ isEditing ? 'Mettre à jour' : 'Créer l\'article' }}
+                  {{ getButtonText() }}
                 </span>
               </button>
             </div>
@@ -254,7 +254,7 @@ export class PostFormComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     // Vérifier les permissions
-    if (!this.authService.hasPermission('publish_posts')) {
+    if (!this.authService.hasPermission('create_post')) {
       this.toastService.error('Permission refusée', 'Vous n\'avez pas les droits pour créer ou modifier des articles');
       this.router.navigate(['/']);
       return;
@@ -425,6 +425,34 @@ export class PostFormComponent implements OnInit, OnDestroy {
    */
   onCancel(): void {
     this.router.navigate(['/']);
+  }
+
+  /**
+   * Retourne le titre approprié selon le mode
+   */
+  getTitle(): string {
+    return this.isEditing ? 'Modifier l\'article' : 'Créer un nouvel article';
+  }
+
+  /**
+   * Retourne la description appropriée selon le mode
+   */
+  getDescription(): string {
+    return this.isEditing ? 'Modifiez votre article et sauvegardez les changements.' : 'Rédigez votre article et publiez-le.';
+  }
+
+  /**
+   * Retourne le texte du bouton selon le mode
+   */
+  getButtonText(): string {
+    return this.isEditing ? 'Mettre à jour' : 'Créer l\'article';
+  }
+
+  /**
+   * Retourne le texte pendant la soumission selon le mode
+   */
+  getSubmittingText(): string {
+    return this.isEditing ? 'Mise à jour...' : 'Création...';
   }
 
   /**

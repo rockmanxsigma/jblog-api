@@ -279,6 +279,6 @@ export class HeaderComponent implements OnInit, OnDestroy {
    * Vérifie si l'utilisateur peut publier des articles
    */
   canPublishPosts(): boolean {
-    return this.currentUser ? this.authService.hasPermission('publish_posts') : false;
+    return this.currentUser ? this.authService.hasPermission('create_post') : false;
   }
 }
