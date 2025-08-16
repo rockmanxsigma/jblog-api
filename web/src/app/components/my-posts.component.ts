@@ -209,13 +209,14 @@ export class MyPostsComponent implements OnInit, OnDestroy {
   private loadPosts(): void {
     this.isLoading = true;
     
-    // Pour l'instant, on utilise l'endpoint public et on filtre côté client
-    // TODO: Créer un endpoint /posts/my pour récupérer les articles de l'utilisateur connecté
-    this.http.get<any>('http://localhost:5000/posts').subscribe({
+    // Utiliser l'endpoint sécurisé pour récupérer les articles de l'utilisateur connecté
+    this.http.get<any>('http://localhost:5000/posts/my', {
+      headers: {
+        'Authorization': `Bearer ${this.authService.getToken()}`
+      }
+    }).subscribe({
       next: (response) => {
         if (response.success) {
-          // Filtrer pour ne montrer que les articles de l'utilisateur connecté
-          // TODO: Remplacer par un vrai endpoint sécurisé
           this.posts = response.data || [];
           this.applyFilter();
         }

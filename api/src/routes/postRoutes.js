@@ -6,7 +6,8 @@ import {
   updatePost,
   deletePost,
   getPostsByTag,
-  toggleLike
+  toggleLike,
+  getMyPosts
 } from '../controllers/postController.js';
 import { 
   authenticateToken, 
@@ -21,6 +22,9 @@ const router = express.Router();
 router.get('/posts', getAllPosts);
 router.get('/posts/slug/:slug', getPostBySlug);
 router.get('/posts/tag/:tag', getPostsByTag);
+
+// Route pour récupérer les posts de l'utilisateur connecté
+router.get('/posts/my', authenticateToken, getMyPosts);
 
 // Routes protégées - Publication
 router.post('/posts', authenticateToken, requirePublishPermission, createPost);

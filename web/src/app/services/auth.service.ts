@@ -143,7 +143,7 @@ export class AuthService {
   }
 
   // Gestion des tokens
-  private getToken(): string | null {
+  getToken(): string | null {
     return localStorage.getItem(this.TOKEN_KEY);
   }
 

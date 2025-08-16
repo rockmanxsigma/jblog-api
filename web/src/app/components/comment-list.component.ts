@@ -5,7 +5,7 @@ import { CommentService } from '../services/comment.service';
 import { AuthService } from '../services/auth.service';
 import { ToastService } from '../services/toast.service';
 import { Comment } from '../models/comment.model';
-import { CommentFormComponent } from "./comment-form.component";
+
 import { CommentLikeButtonComponent } from "./comment-like-button.component";
 import { CommentReplyFormComponent } from "./comment-reply-form.component";
 import { CommentReportComponent } from "./comment-report.component";
@@ -13,7 +13,7 @@ import { CommentReportComponent } from "./comment-report.component";
 @Component({
   selector: 'app-comment-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, CommentFormComponent, CommentLikeButtonComponent, CommentReplyFormComponent, CommentReportComponent],
+  imports: [CommonModule, FormsModule, CommentLikeButtonComponent, CommentReplyFormComponent, CommentReportComponent],
   template: `
     <div class="space-y-6">
       <!-- En-tête des commentaires -->

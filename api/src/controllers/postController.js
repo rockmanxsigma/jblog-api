@@ -326,3 +326,28 @@ export const toggleLike = async (req, res) => {
   }
 };
 
+// Récupérer les posts de l'utilisateur connecté
+export const getMyPosts = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    
+    // Récupérer tous les posts de l'utilisateur (publiés et brouillons)
+    const posts = await Post.find({ author: userId })
+      .select('-content') // Exclure le contenu complet pour la liste
+      .populate('author', 'username profile.firstName profile.lastName')
+      .sort({ createdAt: -1 })
+      .exec();
+    
+    res.status(200).json({
+      success: true,
+      data: posts
+    });
+  } catch (error) {
+    console.error('Erreur lors de la récupération des posts de l\'utilisateur:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erreur lors de la récupération de vos articles'
+    });
+  }
+};
+
