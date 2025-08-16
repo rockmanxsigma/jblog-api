@@ -104,7 +104,7 @@ interface ApiResponse {
             
                            <img 
                  *ngIf="post.featuredImage && !post.imageError" 
-                 [src]="post.featuredImage" 
+                 [src]="getImageUrl(post.featuredImage)" 
                  [alt]="post.title"
                  class="w-full h-full object-cover"
                  (error)="onImageError(post)"
@@ -443,5 +443,22 @@ export class PostListComponent implements OnInit, OnDestroy {
     this.cdr.detectChanges();
     
     console.log(`Like ${likeData.isLiked ? 'ajouté' : 'retiré'} pour le post:`, post.title);
+  }
+
+  /**
+   * Convertit l'URL de l'image vers la route CORS compatible
+   */
+  getImageUrl(imageUrl?: string): string | undefined {
+    if (!imageUrl) return undefined;
+    
+    // Si c'est une image locale, utiliser la route CORS compatible
+    if (imageUrl.includes('localhost:5000/upload/image/')) {
+      // Extraire le nom du fichier
+      const filename = imageUrl.split('/upload/image/')[1];
+      // Utiliser la route CORS compatible
+      return `http://localhost:5000/images/${filename}`;
+      }
+    
+    return imageUrl;
   }
 }

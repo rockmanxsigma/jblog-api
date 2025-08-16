@@ -26,12 +26,24 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 
 // Middlewares de sécurité
-app.use(helmet());
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: "cross-origin" },
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      imgSrc: ["'self'", "data:", "http://localhost:5000"],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      scriptSrc: ["'self'"]
+    }
+  }
+}));
 
 // Middleware CORS
 app.use(cors({
   origin: process.env.FRONTEND_URL || 'http://localhost:4200',
-  credentials: true
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
 // Middleware de logging
@@ -49,15 +61,28 @@ app.use(express.static('public'));
 // Middleware pour servir les images uploadées (supprimé - on utilise l'endpoint API)
 // app.use('/uploads', express.static('uploads'));
 
-// Route de test pour vérifier l'accès aux images
-app.get('/test-image', (req, res) => {
-  res.json({
-    success: true,
-    message: 'Test d\'accès aux images',
-    uploadsPath: 'uploads',
-    testImage: '/uploads/images/image-1755273331764-817203373.jpg',
-    fullUrl: `http://localhost:${PORT}/uploads/images/image-1755273331764-817203373.jpg`
-  });
+
+
+// Route pour servir les images avec CORS explicite
+app.get('/images/:filename', (req, res) => {
+  const { filename } = req.params;
+  const filePath = `uploads/images/${filename}`;
+  
+  // Headers CORS explicites
+  res.header('Access-Control-Allow-Origin', 'http://localhost:4200');
+  res.header('Access-Control-Allow-Methods', 'GET, OPTIONS');
+  res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.header('Access-Control-Allow-Credentials', 'true');
+  
+  // Déterminer le type MIME
+  const ext = filename.split('.').pop()?.toLowerCase();
+  let mimeType = 'image/jpeg';
+  if (ext === 'png') mimeType = 'image/png';
+  else if (ext === 'gif') mimeType = 'image/gif';
+  else if (ext === 'webp') mimeType = 'image/webp';
+  
+  res.setHeader('Content-Type', mimeType);
+  res.sendFile(filePath, { root: '.' });
 });
 
 // Route pour le favicon

@@ -51,6 +51,34 @@ export const getAllPosts = async (req, res) => {
   }
 };
 
+// Récupérer un article par ID
+export const getPostById = async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    const post = await Post.findById(id)
+      .populate('author', 'username profile.firstName profile.lastName');
+    
+    if (!post) {
+      return res.status(404).json({
+        success: false,
+        message: 'Article non trouvé'
+      });
+    }
+    
+    res.status(200).json({
+      success: true,
+      data: post
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: 'Erreur lors de la récupération de l\'article',
+      error: error.message
+    });
+  }
+};
+
 // Récupérer un article par slug
 export const getPostBySlug = async (req, res) => {
   try {

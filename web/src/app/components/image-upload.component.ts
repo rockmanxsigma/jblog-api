@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnChanges, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -79,7 +79,7 @@ import { FormsModule } from '@angular/forms';
   `,
   styles: []
 })
-export class ImageUploadComponent {
+export class ImageUploadComponent implements OnChanges {
   @Input() currentImageUrl?: string;
   @Output() imageSelected = new EventEmitter<File>();
   @Output() imageRemoved = new EventEmitter<void>();
@@ -92,6 +92,12 @@ export class ImageUploadComponent {
   ngOnInit() {
     if (this.currentImageUrl) {
       this.imagePreview = this.currentImageUrl;
+    }
+  }
+
+  ngOnChanges(changes: SimpleChanges) {
+    if (changes['currentImageUrl'] && changes['currentImageUrl'].currentValue) {
+      this.imagePreview = changes['currentImageUrl'].currentValue;
     }
   }
 

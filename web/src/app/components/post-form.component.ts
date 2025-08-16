@@ -122,7 +122,7 @@ import { ImageUploadComponent } from './image-upload.component';
               Image de couverture
             </label>
             <app-image-upload
-              [currentImageUrl]="postForm.get('featuredImage')?.value"
+              [currentImageUrl]="getImageUrlWithCacheBusting(postForm.get('featuredImage')?.value)"
               (imageSelected)="onImageSelected($event)"
               (imageRemoved)="onImageRemoved()"
             ></app-image-upload>
@@ -231,6 +231,7 @@ export class PostFormComponent implements OnInit, OnDestroy {
   isSubmitting = false;
   tags: string[] = [];
   private destroy$ = new Subject<void>();
+  private cacheBustingTimestamp = Date.now(); // Timestamp statique pour le cache-busting
 
   constructor(
     private fb: FormBuilder,
@@ -312,6 +313,8 @@ export class PostFormComponent implements OnInit, OnDestroy {
           // Si l'article a une image, on la stocke pour l'affichage
           if (post.featuredImage) {
             (this as any).currentImageUrl = post.featuredImage;
+            // Mettre à jour le formulaire avec l'URL de l'image
+            this.postForm.patchValue({ featuredImage: post.featuredImage });
           }
         }
       },
@@ -530,5 +533,22 @@ export class PostFormComponent implements OnInit, OnDestroy {
       const control = this.postForm.get(key);
       control?.markAsTouched();
     });
+  }
+
+  /**
+   * Convertit l'URL de l'image vers la route CORS compatible
+   */
+  getImageUrlWithCacheBusting(imageUrl?: string): string | undefined {
+    if (!imageUrl) return undefined;
+    
+    // Si c'est une image locale, utiliser la route CORS compatible
+    if (imageUrl.includes('localhost:5000/upload/image/')) {
+      // Extraire le nom du fichier
+      const filename = imageUrl.split('/upload/image/')[1];
+      // Utiliser la route CORS compatible
+      return `http://localhost:5000/images/${filename}`;
+    }
+    
+    return imageUrl;
   }
 }

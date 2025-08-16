@@ -1,6 +1,7 @@
 import express from 'express';
 import {
   getAllPosts,
+  getPostById,
   getPostBySlug,
   createPost,
   updatePost,
@@ -20,11 +21,14 @@ const router = express.Router();
 
 // Routes publiques
 router.get('/posts', getAllPosts);
+
+// Routes spécifiques AVANT la route générique /posts/:id
+router.get('/posts/my', authenticateToken, getMyPosts);
 router.get('/posts/slug/:slug', getPostBySlug);
 router.get('/posts/tag/:tag', getPostsByTag);
 
-// Route pour récupérer les posts de l'utilisateur connecté
-router.get('/posts/my', authenticateToken, getMyPosts);
+// Route générique par ID en DERNIER pour éviter les conflits
+router.get('/posts/:id', getPostById);
 
 // Routes protégées - Publication
 router.post('/posts', authenticateToken, requirePublishPermission, createPost);

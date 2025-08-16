@@ -88,17 +88,6 @@ export const serveImage = async (req, res) => {
       });
     }
     
-    // Définir les headers CORS
-    res.header('Access-Control-Allow-Origin', process.env.FRONTEND_URL || 'http://localhost:4200');
-    res.header('Access-Control-Allow-Methods', 'GET, OPTIONS');
-    res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-    res.header('Access-Control-Allow-Credentials', 'true');
-    
-    // Gérer la requête OPTIONS (preflight CORS)
-    if (req.method === 'OPTIONS') {
-      return res.status(200).end();
-    }
-    
     // Déterminer le type MIME
     const ext = path.extname(filename).toLowerCase();
     let mimeType = 'image/jpeg'; // par défaut
@@ -110,7 +99,7 @@ export const serveImage = async (req, res) => {
     // Définir le type de contenu
     res.setHeader('Content-Type', mimeType);
     
-    // Servir le fichier
+    // Servir le fichier (la configuration CORS globale s'occupe du reste)
     res.sendFile(path.resolve(filePath));
   } catch (error) {
     console.error('Erreur lors du service de l\'image:', error);
