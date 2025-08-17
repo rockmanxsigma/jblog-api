@@ -379,3 +379,76 @@ export const getMyPosts = async (req, res) => {
   }
 };
 
+// Supprimer l'image d'un post
+export const removePostImage = async (req, res) => {
+  try {
+    const { postId } = req.params;
+    const userId = req.user.id;
+
+    // Vérifier que le post existe
+    const post = await Post.findById(postId);
+    if (!post) {
+      return res.status(404).json({
+        success: false,
+        message: 'Post non trouvé'
+      });
+    }
+
+    // Vérifier que l'utilisateur est l'auteur du post ou un admin
+    if (post.author.toString() !== userId && req.user.role !== 'admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'Vous n\'avez pas la permission de modifier cet article'
+      });
+    }
+
+    // Vérifier que le post a une image
+    if (!post.featuredImage) {
+      return res.status(400).json({
+        success: false,
+        message: 'Cet article n\'a pas d\'image à supprimer'
+      });
+    }
+
+    // Extraire le nom du fichier de l'URL
+    let filename = null;
+    if (post.featuredImage.includes('/upload/image/')) {
+      filename = post.featuredImage.split('/upload/image/')[1];
+    } else if (post.featuredImage.includes('/images/')) {
+      filename = post.featuredImage.split('/images/')[1];
+    }
+
+    if (filename) {
+      // Supprimer le fichier du stockage
+      const fs = await import('fs');
+      const path = await import('path');
+      const filePath = path.join('uploads/images', filename);
+      
+      if (fs.existsSync(filePath)) {
+        fs.unlinkSync(filePath);
+        console.log(`Fichier supprimé: ${filePath}`);
+      }
+    }
+
+    // Mettre à jour le post en supprimant l'image
+    post.featuredImage = undefined;
+    await post.save();
+
+    res.json({
+      success: true,
+      message: 'Image supprimée avec succès',
+      data: {
+        postId: post._id,
+        featuredImage: null
+      }
+    });
+
+  } catch (error) {
+    console.error('Erreur lors de la suppression de l\'image:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erreur lors de la suppression de l\'image'
+    });
+  }
+};
+

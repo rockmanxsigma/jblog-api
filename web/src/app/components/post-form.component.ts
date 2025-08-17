@@ -125,6 +125,7 @@ import { ImageUploadComponent } from './image-upload.component';
               [currentImageUrl]="getImageUrlWithCacheBusting(postForm.get('featuredImage')?.value)"
               (imageSelected)="onImageSelected($event)"
               (imageRemoved)="onImageRemoved()"
+              (existingImageRemoved)="onExistingImageRemoved()"
             ></app-image-upload>
             <p class="mt-1 text-sm text-gray-500">
               Sélectionnez une image pour la couverture de votre article (PNG, JPG, GIF jusqu'à 5MB)
@@ -523,6 +524,38 @@ export class PostFormComponent implements OnInit, OnDestroy {
   onImageRemoved(): void {
     this.postForm.patchValue({ featuredImage: '' });
     (this as any).selectedImageFile = undefined;
+  }
+
+  /**
+   * Gère la suppression d'une image existante
+   */
+  onExistingImageRemoved(): void {
+    if (this.postId) {
+      // Supprimer l'image du serveur
+      this.http.delete<any>(`http://localhost:5000/posts/${this.postId}/image`, {
+        headers: {
+          'Authorization': `Bearer ${this.authService.getToken()}`
+        }
+      }).subscribe({
+        next: (response) => {
+          if (response.success) {
+            this.toastService.success('Succès', 'Image supprimée avec succès');
+            // Mettre à jour le formulaire
+            this.postForm.patchValue({ featuredImage: '' });
+            // Mettre à jour l'URL courante
+            (this as any).currentImageUrl = undefined;
+          }
+        },
+        error: (error) => {
+          this.toastService.error('Erreur', 'Impossible de supprimer l\'image');
+          console.error('Erreur lors de la suppression:', error);
+        }
+      });
+    } else {
+      // Si c'est un nouveau post, juste mettre à jour le formulaire
+      this.postForm.patchValue({ featuredImage: '' });
+      (this as any).currentImageUrl = undefined;
+    }
   }
 
   /**

@@ -8,7 +8,8 @@ import {
   deletePost,
   getPostsByTag,
   toggleLike,
-  getMyPosts
+  getMyPosts,
+  removePostImage
 } from '../controllers/postController.js';
 import { 
   authenticateToken, 
@@ -39,6 +40,9 @@ router.delete('/posts/:id', authenticateToken, requireModeratePermission, delete
 
 // Route protégée - Like (utilisateurs authentifiés)
 router.post('/posts/:postId/like', authenticateToken, toggleLike);
+
+// Route protégée - Suppression d'image
+router.delete('/posts/:postId/image', authenticateToken, removePostImage);
 
 export default router;
 

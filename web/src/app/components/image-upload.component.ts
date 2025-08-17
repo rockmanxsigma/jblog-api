@@ -38,29 +38,44 @@ import { FormsModule } from '@angular/forms';
         </div>
       </div>
 
-      <!-- Prévisualisation de l'image -->
-      <div *ngIf="imagePreview" class="space-y-3">
-        <div class="relative inline-block">
-          <img 
-            [src]="imagePreview" 
-            alt="Prévisualisation" 
-            class="max-w-full h-32 object-cover rounded-lg border border-gray-200"
-          />
-          <button
-            type="button"
-            (click)="removeImage()"
-            class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 transition-colors"
-            title="Supprimer l'image"
-          >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-            </svg>
-          </button>
-        </div>
-        <p class="text-sm text-gray-600">
-          Image sélectionnée : {{ selectedFile?.name }}
-        </p>
-      </div>
+             <!-- Prévisualisation de l'image -->
+       <div *ngIf="imagePreview" class="space-y-3">
+         <div class="relative inline-block">
+           <img 
+             [src]="imagePreview" 
+             alt="Prévisualisation" 
+             class="max-w-full h-32 object-cover rounded-lg border border-gray-200"
+           />
+           <button
+             type="button"
+             (click)="removeImage()"
+             class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 transition-colors"
+             title="Supprimer l'image"
+           >
+             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+             </svg>
+           </button>
+         </div>
+         
+         <!-- Informations sur l'image -->
+         <div class="flex items-center justify-between">
+           <p class="text-sm text-gray-600">
+             Image sélectionnée : {{ selectedFile?.name || 'Image existante' }}
+           </p>
+           
+           <!-- Bouton pour supprimer l'image existante -->
+           <button
+             *ngIf="!selectedFile && currentImageUrl"
+             type="button"
+             (click)="removeExistingImage()"
+             class="text-sm text-red-600 hover:text-red-800 font-medium"
+             title="Supprimer l'image existante"
+           >
+             Supprimer l'image
+           </button>
+         </div>
+       </div>
 
       <!-- Messages d'erreur -->
       <div *ngIf="errorMessage" class="text-sm text-red-600 bg-red-50 p-3 rounded-md">
@@ -83,6 +98,7 @@ export class ImageUploadComponent implements OnChanges {
   @Input() currentImageUrl?: string;
   @Output() imageSelected = new EventEmitter<File>();
   @Output() imageRemoved = new EventEmitter<void>();
+  @Output() existingImageRemoved = new EventEmitter<void>();
 
   imagePreview?: string;
   selectedFile?: File;
@@ -161,5 +177,15 @@ export class ImageUploadComponent implements OnChanges {
     this.selectedFile = undefined;
     this.errorMessage = '';
     this.imageRemoved.emit();
+  }
+
+  /**
+   * Supprime l'image existante
+   */
+  removeExistingImage() {
+    this.imagePreview = undefined;
+    this.currentImageUrl = undefined;
+    this.errorMessage = '';
+    this.existingImageRemoved.emit();
   }
 }
