@@ -418,104 +418,162 @@ const cleanupExpiredBans = async (req, res) => {
   }
 };
 
+// Fonctions utilitaires pour la validation
+const validateUserExists = (user) => {
+  if (!user) {
+    return {
+      isValid: false,
+      status: 404,
+      message: 'Utilisateur non trouvé'
+    };
+  }
+  return { isValid: true };
+};
+
+const validateAdminPermissions = (user, currentUser) => {
+  if (user.role === 'admin' && currentUser.role !== 'admin') {
+    return {
+      isValid: false,
+      status: 403,
+      message: 'Seuls les administrateurs peuvent modifier d\'autres administrateurs'
+    };
+  }
+  return { isValid: true };
+};
+
+const validateSelfModification = (user, adminId, updates) => {
+  const isSelfModification = user._id.toString() === adminId.toString();
+  const restrictedFields = ['role', 'isActive', 'isBanned'];
+  const hasRestrictedUpdates = restrictedFields.some(field => updates[field] !== undefined);
+  
+  if (isSelfModification && hasRestrictedUpdates) {
+    return {
+      isValid: false,
+      status: 400,
+      message: 'Vous ne pouvez pas modifier votre propre rôle ou statut'
+    };
+  }
+  return { isValid: true };
+};
+
+const validateRole = (role) => {
+  if (role && !Object.values(User.ROLES).includes(role)) {
+    return {
+      isValid: false,
+      status: 400,
+      message: 'Rôle invalide'
+    };
+  }
+  return { isValid: true };
+};
+
+const validateLastAdmin = async (user, newRole) => {
+  if (newRole && user.role === 'admin' && newRole !== 'admin') {
+    const adminCount = await User.countDocuments({ role: 'admin' });
+    if (adminCount <= 1) {
+      return {
+        isValid: false,
+        status: 400,
+        message: 'Impossible de supprimer le dernier administrateur'
+      };
+    }
+  }
+  return { isValid: true };
+};
+
+const validateEmailUniqueness = async (email, userId) => {
+  if (email) {
+    const existingUser = await User.findOne({ email, _id: { $ne: userId } });
+    if (existingUser) {
+      return {
+        isValid: false,
+        status: 400,
+        message: 'Cet email est déjà utilisé par un autre utilisateur'
+      };
+    }
+  }
+  return { isValid: true };
+};
+
+const validateUsernameUniqueness = async (username, userId) => {
+  if (username) {
+    const existingUser = await User.findOne({ username, _id: { $ne: userId } });
+    if (existingUser) {
+      return {
+        isValid: false,
+        status: 400,
+        message: 'Ce nom d\'utilisateur est déjà utilisé'
+      };
+    }
+  }
+  return { isValid: true };
+};
+
+const applyUserUpdates = async (user, updates, adminId) => {
+  const { username, email, role, isActive, isBanned, profile } = updates;
+  
+  // Mise à jour des champs de base
+  if (username !== undefined) user.username = username;
+  if (email !== undefined) user.email = email;
+  if (role !== undefined) user.role = role;
+  if (isActive !== undefined) user.isActive = isActive;
+  
+  // Gestion du bannissement
+  if (isBanned !== undefined) {
+    if (isBanned && !user.isBanned) {
+      await user.ban('permanent', 'Banni par un administrateur', adminId);
+    } else if (!isBanned && user.isBanned) {
+      await user.unban();
+    }
+  }
+  
+  // Mise à jour du profil
+  if (profile !== undefined) {
+    user.profile = { ...user.profile, ...profile };
+  }
+  
+  await user.save();
+  return user;
+};
+
 // Mettre à jour un utilisateur (fonction générique)
 const updateUser = async (req, res) => {
   try {
     const { userId } = req.params;
-    const { username, email, role, isActive, isBanned, profile } = req.body;
+    const updates = req.body;
     const adminId = req.user._id;
 
-    // Vérifier que l'utilisateur existe
+    // Récupérer l'utilisateur
     const user = await User.findById(userId);
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: 'Utilisateur non trouvé'
-      });
-    }
+    
+    // Validations en cascade
+    const validations = [
+      validateUserExists(user),
+      validateAdminPermissions(user, req.user),
+      validateSelfModification(user, adminId, updates),
+      validateRole(updates.role),
+      await validateLastAdmin(user, updates.role),
+      await validateEmailUniqueness(updates.email, userId),
+      await validateUsernameUniqueness(updates.username, userId)
+    ];
 
-    // Empêcher de modifier un admin (sauf par un autre admin)
-    if (user.role === 'admin' && req.user.role !== 'admin') {
-      return res.status(403).json({
-        success: false,
-        message: 'Seuls les administrateurs peuvent modifier d\'autres administrateurs'
-      });
-    }
-
-    // Empêcher de se modifier soi-même (sauf pour certains champs)
-    const isSelfModification = user._id.toString() === adminId.toString();
-    if (isSelfModification && (role !== undefined || isActive !== undefined || isBanned !== undefined)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Vous ne pouvez pas modifier votre propre rôle ou statut'
-      });
-    }
-
-    // Validation du rôle
-    if (role && !Object.values(User.ROLES).includes(role)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Rôle invalide'
-      });
-    }
-
-    // Empêcher de changer le rôle du dernier admin
-    if (role && user.role === 'admin' && role !== 'admin') {
-      const adminCount = await User.countDocuments({ role: 'admin' });
-      if (adminCount <= 1) {
-        return res.status(400).json({
+    // Vérifier si toutes les validations sont passées
+    for (const validation of validations) {
+      if (!validation.isValid) {
+        return res.status(validation.status).json({
           success: false,
-          message: 'Impossible de supprimer le dernier administrateur'
+          message: validation.message
         });
       }
     }
 
-    // Validation de l'email si fourni
-    if (email && email !== user.email) {
-      const existingUser = await User.findOne({ email, _id: { $ne: userId } });
-      if (existingUser) {
-        return res.status(400).json({
-          success: false,
-          message: 'Cet email est déjà utilisé par un autre utilisateur'
-        });
-      }
-    }
-
-    // Validation du nom d'utilisateur si fourni
-    if (username && username !== user.username) {
-      const existingUser = await User.findOne({ username, _id: { $ne: userId } });
-      if (existingUser) {
-        return res.status(400).json({
-          success: false,
-          message: 'Ce nom d\'utilisateur est déjà utilisé'
-        });
-      }
-    }
-
-    // Mise à jour des champs
-    if (username !== undefined) user.username = username;
-    if (email !== undefined) user.email = email;
-    if (role !== undefined) user.role = role;
-    if (isActive !== undefined) user.isActive = isActive;
-    if (isBanned !== undefined) {
-      if (isBanned && !user.isBanned) {
-        // Bannir l'utilisateur
-        await user.ban('permanent', 'Banni par un administrateur', adminId);
-      } else if (!isBanned && user.isBanned) {
-        // Débannir l'utilisateur
-        await user.unban();
-      }
-    }
-    if (profile !== undefined) {
-      user.profile = { ...user.profile, ...profile };
-    }
-
-    await user.save();
+    // Appliquer les mises à jour
+    const updatedUser = await applyUserUpdates(user, updates, adminId);
 
     res.json({
       success: true,
       message: 'Utilisateur mis à jour avec succès',
-      data: user.toSafeObject()
+      data: updatedUser.toSafeObject()
     });
 
   } catch (error) {

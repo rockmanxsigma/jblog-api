@@ -56,7 +56,7 @@ export class AuthTestComponent implements OnInit {
 
   constructor(
     public authService: AuthService,
-    private authReloadService: AuthReloadService
+    private readonly authReloadService: AuthReloadService
   ) {}
 
   ngOnInit(): void {

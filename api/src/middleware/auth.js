@@ -141,24 +141,24 @@ export const requireModeratePermission = (req, res, next) => {
 
 // Middleware optionnel pour récupérer l'utilisateur si connecté
 export const optionalAuth = async (req, res, next) => {
-  try {
-    const authHeader = req.headers['authorization'];
-    const token = authHeader && authHeader.split(' ')[1];
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.split(' ')[1];
 
-    if (token) {
+  if (token) {
+    try {
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
       const user = await User.findById(decoded.userId).select('-password');
       
       if (user && user.isActive && !user.isBanned) {
         req.user = user;
       }
+    } catch (error) {
+      // Token invalide ou expiré - on continue sans utilisateur
+      console.debug('Token invalide dans optionalAuth:', error.message);
     }
-    
-    next();
-  } catch (error) {
-    // En cas d'erreur, on continue sans utilisateur
-    next();
   }
+  
+  next();
 };
 
 // Fonction utilitaire pour vérifier les permissions

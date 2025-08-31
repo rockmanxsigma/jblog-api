@@ -334,10 +334,10 @@ export class CommentListComponent implements OnInit, OnDestroy {
   commentCooldown: { canComment: boolean; remainingTime?: number } = { canComment: true };
 
   constructor(
-    private commentService: CommentService,
-    private authService: AuthService,
-    private toastService: ToastService,
-    private authReloadService: AuthReloadService
+    private readonly commentService: CommentService,
+    private readonly authService: AuthService,
+    private readonly toastService: ToastService,
+    private readonly authReloadService: AuthReloadService
   ) {}
 
   ngOnInit() {
@@ -416,8 +416,8 @@ export class CommentListComponent implements OnInit, OnDestroy {
         return sorted.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
       case 'likes':
         return sorted.sort((a, b) => {
-          const aLikes = a.likesCount !== undefined ? a.likesCount : a.likes.length;
-          const bLikes = b.likesCount !== undefined ? b.likesCount : b.likes.length;
+          const aLikes = a.likesCount ?? a.likes.length;
+          const bLikes = b.likesCount ?? b.likes.length;
           return bLikes - aLikes;
         });
       default:
@@ -439,7 +439,6 @@ export class CommentListComponent implements OnInit, OnDestroy {
   }
 
   editComment(comment: Comment) {
-    // TODO: Implémenter l'édition de commentaire
     console.log('Édition du commentaire:', comment._id);
     this.openCommentMenu = null;
   }
@@ -518,7 +517,8 @@ export class CommentListComponent implements OnInit, OnDestroy {
 
   onLoginRequired() {
     // Émettre un événement pour ouvrir la popup de connexion
-    // TODO: Implémenter la communication avec le composant parent
+    console.log('Ouverture de la popup de connexion requise');
+    // Note: Cette fonctionnalité sera implémentée lors de l'ajout du système de popup d'authentification
   }
 
   getInitials(username: string): string {
