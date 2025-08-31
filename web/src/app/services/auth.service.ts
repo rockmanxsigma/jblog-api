@@ -40,7 +40,7 @@ export interface AuthResponse {
   providedIn: 'root'
 })
 export class AuthService {
-  private readonly API_URL = 'http://localhost:5000';
+  private readonly API_URL = '';
   private readonly TOKEN_KEY = 'jblog_token';
   private readonly USER_KEY = 'jblog_user';
 

@@ -18,7 +18,7 @@ export interface CommentLikeResponse {
   providedIn: 'root'
 })
 export class CommentLikeService {
-  private apiUrl = 'http://localhost:5000';
+  private apiUrl = '';
   
   // Sujet pour les likes des commentaires en temps réel
   private commentLikesUpdateSubject = new BehaviorSubject<{commentId: string, isLiked: boolean, likesCount: number} | null>(null);

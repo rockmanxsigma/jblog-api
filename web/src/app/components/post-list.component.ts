@@ -312,7 +312,7 @@ export class PostListComponent implements OnInit, OnDestroy {
     this.error = null;
     console.log('Début du chargement des posts...');
 
-    this.http.get<ApiResponse>('http://localhost:5000/posts')
+    this.http.get<ApiResponse>('/api/posts')
       .subscribe({
         next: (response) => {
           console.log('Réponse complète de l\'API:', response);

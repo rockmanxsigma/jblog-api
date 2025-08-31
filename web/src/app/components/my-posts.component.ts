@@ -2,7 +2,7 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
-import { Subject, takeUntil } from 'rxjs';
+import { Subject } from 'rxjs';
 import { ToastService } from '../services/toast.service';
 import { AuthService } from '../services/auth.service';
 
@@ -84,7 +84,7 @@ interface Post {
             {{ filter === 'all' ? 'Aucun article' : filter === 'published' ? 'Aucun article publié' : 'Aucun brouillon' }}
           </h3>
           <p class="text-gray-600 mb-4">
-            {{ filter === 'all' ? 'Commencez par créer votre premier article.' : filter === 'published' ? 'Publiez vos brouillons pour qu\'ils soient visibles.' : 'Créez des brouillons pour travailler sur vos idées.' }}
+            {{ filter === 'all' ? 'Commencez par créer votre premier article.' : filter === 'published' ? 'Publiez vos brouillons pour qu'ils soient visibles.' : 'Créez des brouillons pour travailler sur vos idées.' }}
           </p>
           <button
             routerLink="/posts/new"
@@ -180,12 +180,12 @@ export class MyPostsComponent implements OnInit, OnDestroy {
   filteredPosts: Post[] = [];
   filter: 'all' | 'published' | 'draft' = 'all';
   isLoading = true;
-  private destroy$ = new Subject<void>();
+  private readonly destroy$ = new Subject<void>();
 
   constructor(
-    private http: HttpClient,
-    private toastService: ToastService,
-    private authService: AuthService
+    private readonly http: HttpClient,
+    private readonly toastService: ToastService,
+    private readonly authService: AuthService
   ) {}
 
   ngOnInit(): void {
@@ -210,7 +210,7 @@ export class MyPostsComponent implements OnInit, OnDestroy {
     this.isLoading = true;
     
     // Utiliser l'endpoint sécurisé pour récupérer les articles de l'utilisateur connecté
-    this.http.get<any>('http://localhost:5000/posts/my', {
+    this.http.get<any>('/api/posts/my', {
       headers: {
         'Authorization': `Bearer ${this.authService.getToken()}`
       }
@@ -259,7 +259,7 @@ export class MyPostsComponent implements OnInit, OnDestroy {
    */
   deletePost(postId: string): void {
     if (confirm('Êtes-vous sûr de vouloir supprimer cet article ? Cette action est irréversible.')) {
-      this.http.delete<any>(`http://localhost:5000/posts/${postId}`).subscribe({
+      this.http.delete<any>(`/api/posts/${postId}`).subscribe({
         next: (response) => {
           if (response.success) {
             this.toastService.success('Succès', 'Article supprimé avec succès');

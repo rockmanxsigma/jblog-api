@@ -354,7 +354,7 @@ export class PostDetailComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private fetchPostBySlug(slug: string) {
     // D'abord, essayer de récupérer par slug
-    this.http.get<ApiResponse>(`http://localhost:5000/posts/slug/${slug}`)
+    this.http.get<ApiResponse>(`/posts/slug/${slug}`)
       .subscribe({
           next: (response) => {
           if (response.success && response.data) {
@@ -381,7 +381,7 @@ export class PostDetailComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private fetchPostById(id: string) {
-    this.http.get<ApiResponse>(`http://localhost:5000/posts/${id}`)
+    this.http.get<ApiResponse>(`/posts/${id}`)
       .subscribe({
         next: (response) => {
           if (response.success && response.data) {

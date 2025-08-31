@@ -18,7 +18,7 @@ export interface LikeResponse {
   providedIn: 'root'
 })
 export class LikeService {
-  private apiUrl = 'http://localhost:5000';
+  private apiUrl = '';
   
   // Sujet pour les likes en temps réel
   private likesUpdateSubject = new BehaviorSubject<{postId: string, isLiked: boolean, likesCount: number} | null>(null);

@@ -9,7 +9,7 @@ import { PostUpdateService } from './post-update.service';
   providedIn: 'root'
 })
 export class CommentService {
-  private readonly API_URL = 'http://localhost:5000';
+  private readonly API_URL = '';
   private commentsSubject = new BehaviorSubject<Comment[]>([]);
   public comments$ = this.commentsSubject.asObservable();
 

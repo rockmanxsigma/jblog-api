@@ -31,6 +31,7 @@ nano .env
 # Rendre le script exécutable
 chmod +x start.sh
 
+
 # Démarrer en mode développement
 ./start.sh
 

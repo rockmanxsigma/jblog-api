@@ -279,7 +279,7 @@ export class PostsByTagComponent implements OnInit, OnDestroy {
     this.loading = true;
     this.error = null;
 
-    this.http.get<ApiResponse>(`http://localhost:5000/posts/tag/${this.currentTag}`).subscribe({
+    this.http.get<ApiResponse>(`/posts/tag/${this.currentTag}`).subscribe({
       next: (response) => {
         this.posts = response.data || [];
         this.loading = false;

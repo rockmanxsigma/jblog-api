@@ -3,3 +3,5 @@ export const environment = {
   apiUrl: 'https://api.jgazette.com' // À adapter selon votre domaine de production
 };
 
+
+

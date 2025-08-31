@@ -5,7 +5,7 @@ import { catchError } from 'rxjs/operators';
 
 // Configuration temporaire en attendant la résolution du problème d'environnement
 const API_CONFIG = {
-  apiUrl: 'http://localhost:5000'
+  apiUrl: ''
 };
 
 export interface User {
