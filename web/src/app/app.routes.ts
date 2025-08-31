@@ -8,6 +8,7 @@ import { ModerationDashboardComponent } from './components/moderation-dashboard.
 import { PendingCommentsComponent } from './components/pending-comments.component';
 import { ReportedCommentsComponent } from './components/reported-comments.component';
 import { UserManagementComponent } from './components/user-management.component';
+import { authGuard, adminGuard, publisherGuard, moderatorGuard } from './guards/auth.guard';
 
 export const routes: Routes = [
   { path: '', component: PostListComponent },
@@ -16,17 +17,17 @@ export const routes: Routes = [
   { path: 'post/:slug', component: PostDetailComponent },
   
   // Routes de gestion des articles (publishers)
-  { path: 'posts/new', component: PostFormComponent },
-  { path: 'posts/:id/edit', component: PostFormComponent },
-  { path: 'my-posts', component: MyPostsComponent },
+  { path: 'posts/new', component: PostFormComponent, canActivate: [publisherGuard] },
+  { path: 'posts/:id/edit', component: PostFormComponent, canActivate: [publisherGuard] },
+  { path: 'my-posts', component: MyPostsComponent, canActivate: [authGuard] },
   
   // Routes de modération
-  { path: 'moderation', component: ModerationDashboardComponent },
-  { path: 'moderation/pending', component: PendingCommentsComponent },
-  { path: 'moderation/reported', component: ReportedCommentsComponent },
+  { path: 'moderation', component: ModerationDashboardComponent, canActivate: [moderatorGuard] },
+  { path: 'moderation/pending', component: PendingCommentsComponent, canActivate: [moderatorGuard] },
+  { path: 'moderation/reported', component: ReportedCommentsComponent, canActivate: [moderatorGuard] },
   
   // Routes d'administration (admin uniquement)
-  { path: 'admin/users', component: UserManagementComponent },
+  { path: 'admin/users', component: UserManagementComponent, canActivate: [adminGuard] },
   
   { path: '**', redirectTo: '' }
 ];
