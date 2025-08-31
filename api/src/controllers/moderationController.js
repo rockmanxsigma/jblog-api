@@ -49,25 +49,37 @@ export const getReportedComments = async (req, res) => {
 
     const { page = 1, limit = 20, status = 'pending' } = req.query;
     
+    // Rechercher les commentaires qui ont au moins un signalement avec le statut spécifié
     const query = {
-      'reports.status': status,
-      'reports.0': { $exists: true } // Au moins un signalement
+      'reports': { $exists: true, $ne: [] },
+      $or: [
+        { 'reports.status': status },
+        { 'reports.status': { $exists: true } }
+      ]
     };
 
     const comments = await Comment.find(query)
       .populate('author', 'username profile.firstName profile.lastName role')
       .populate('post', 'title slug')
+      .populate('parentComment', 'content author.username')
       .populate('reports.reportedBy', 'username profile.firstName profile.lastName')
       .sort({ 'reports.reportedAt': -1 })
       .limit(limit * 1)
       .skip((page - 1) * limit)
       .exec();
 
-    const total = await Comment.countDocuments(query);
+    // Filtrer les commentaires pour ne garder que ceux avec des signalements du statut demandé
+    const filteredComments = comments.filter(comment => 
+      comment.reports && comment.reports.some(report => report.status === status)
+    );
+
+    const total = await Comment.countDocuments({
+      'reports': { $exists: true, $ne: [] }
+    });
 
     res.json({
       success: true,
-      data: comments,
+      data: filteredComments,
       pagination: {
         currentPage: parseInt(page),
         totalPages: Math.ceil(total / limit),

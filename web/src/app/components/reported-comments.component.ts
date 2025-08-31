@@ -80,11 +80,12 @@ import { Subscription } from 'rxjs';
 
         <!-- Liste des commentaires signalés -->
         <div class="bg-white rounded-lg shadow">
-          <div class="px-6 py-4 border-b border-gray-200">
-            <h3 class="text-lg font-medium text-gray-900">
-              {{ pagination?.totalComments || 0 }} commentaire(s) signalé(s)
-            </h3>
-          </div>
+                     <div class="px-6 py-4 border-b border-gray-200">
+             <h3 class="text-lg font-medium text-gray-900">
+               {{ pagination?.totalComments || 0 }} commentaire(s) signalé(s)
+             </h3>
+             
+           </div>
 
           <!-- Loading -->
           <div *ngIf="isLoading" class="p-8 text-center">
@@ -95,6 +96,8 @@ import { Subscription } from 'rxjs';
             <p class="mt-2 text-gray-600">Chargement des commentaires signalés...</p>
           </div>
 
+          
+
           <!-- Aucun commentaire -->
           <div *ngIf="!isLoading && (!comments || comments.length === 0)" class="p-8 text-center">
             <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -104,34 +107,34 @@ import { Subscription } from 'rxjs';
             <p class="mt-1 text-sm text-gray-500">Tous les signalements ont été traités.</p>
           </div>
 
-          <!-- Liste des commentaires signalés -->
-          <div *ngIf="!isLoading && comments && comments.length > 0" class="divide-y divide-gray-200">
-            <div *ngFor="let comment of comments" class="p-6">
+                     <!-- Liste des commentaires signalés -->
+                       <div *ngIf="!isLoading && comments && comments.length > 0" class="divide-y divide-gray-200">
+             <div *ngFor="let comment of comments; trackBy: trackByCommentId" class="p-6">
               <div class="flex items-start justify-between">
                 <div class="flex-1">
                   <!-- En-tête du commentaire -->
                   <div class="flex items-center space-x-3 mb-3">
                     <div class="flex-shrink-0">
                       <div class="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center">
-                        <span class="text-sm font-medium text-gray-700">
-                          {{ getInitials(comment.author.username) }}
-                        </span>
+                                                 <span class="text-sm font-medium text-gray-700">
+                           {{ getInitials(comment.author.username) }}
+                         </span>
                       </div>
                     </div>
-                    <div>
-                      <p class="text-sm font-medium text-gray-900">
-                        {{ comment.author.profile.firstName }} {{ comment.author.profile.lastName }}
-                        <span class="text-gray-500">(@{{ comment.author.username }})</span>
-                      </p>
-                      <p class="text-xs text-gray-500">
-                        {{ formatDate(comment.createdAt) }} • Rôle: {{ comment.author.role }}
-                      </p>
-                    </div>
+                                         <div>
+                                               <p class="text-sm font-medium text-gray-900">
+                          {{ comment.author.profile?.firstName || '' }} {{ comment.author.profile?.lastName || '' }}
+                          <span class="text-gray-500">(@{{ comment.author.username }})</span>
+                        </p>
+                       <p class="text-xs text-gray-500">
+                         {{ formatDate(comment.createdAt) }} • Rôle: {{ comment.author.role }}
+                       </p>
+                     </div>
                   </div>
 
                   <!-- Contenu du commentaire -->
                   <div class="mb-3">
-                    <p class="text-gray-900">{{ comment.content }}</p>
+                    <p class="text-gray-900">{{ comment.content || 'Contenu non disponible' }}</p>
                   </div>
 
                   <!-- Informations sur le post -->
@@ -142,7 +145,7 @@ import { Subscription } from 'rxjs';
                         [routerLink]="['/post', comment.post.slug]" 
                         class="text-blue-600 hover:text-blue-800 underline"
                       >
-                        {{ comment.post.title }}
+                        {{ comment.post?.title || 'Titre non disponible' }}
                       </a>
                     </p>
                     <p *ngIf="comment.parentComment">
@@ -151,20 +154,25 @@ import { Subscription } from 'rxjs';
                     </p>
                   </div>
 
-                  <!-- Signalements -->
-                  <div class="mb-4">
-                    <h4 class="text-sm font-medium text-gray-900 mb-2">Signalements ({{ comment.reports?.length || 0 }})</h4>
+                                     <!-- Signalements -->
+                   <div class="mb-4">
+                     <div class="flex items-center justify-between mb-2">
+                       <h4 class="text-sm font-medium text-gray-900">Signalements ({{ comment.reports?.length || 0 }})</h4>
+                       <span class="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded">
+                         Actions sur chaque signalement individuel
+                       </span>
+                     </div>
                     <div class="space-y-2">
                       <div *ngFor="let report of comment.reports" class="bg-gray-50 rounded-md p-3">
                         <div class="flex items-center justify-between">
                           <div class="flex-1">
-                            <div class="flex items-center space-x-2 mb-1">
-                              <span class="text-xs font-medium text-gray-700">
-                                {{ report.reportedBy.profile.firstName }} {{ report.reportedBy.profile.lastName }}
-                              </span>
-                              <span class="text-xs text-gray-500">(@{{ report.reportedBy.username }})</span>
-                              <span class="text-xs text-gray-400">{{ formatDate(report.reportedAt) }}</span>
-                            </div>
+                                                         <div class="flex items-center space-x-2 mb-1">
+                               <span class="text-xs font-medium text-gray-700">
+                                 {{ report.reportedBy.profile?.firstName || '' }} {{ report.reportedBy.profile?.lastName || '' }}
+                               </span>
+                               <span class="text-xs text-gray-500">(@{{ report.reportedBy.username }})</span>
+                               <span class="text-xs text-gray-400">{{ formatDate(report.reportedAt) }}</span>
+                             </div>
                             <div class="flex items-center space-x-2">
                               <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800">
                                 {{ getReasonLabel(report.reason) }}
@@ -208,34 +216,10 @@ import { Subscription } from 'rxjs';
                     </div>
                   </div>
 
-                  <!-- Actions sur le commentaire -->
-                  <div class="flex space-x-3">
-                    <button
-                      (click)="approveComment(comment._id)"
-                      [disabled]="comment.isProcessing"
-                      class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-50"
-                    >
-                      <svg class="-ml-0.5 mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                      </svg>
-                      Approuver le commentaire
-                    </button>
-
-                    <button
-                      (click)="showRejectDialog(comment)"
-                      [disabled]="comment.isProcessing"
-                      class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50"
-                    >
-                      <svg class="-ml-0.5 mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                      </svg>
-                      Rejeter le commentaire
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+                                                      </div>
+               </div>
+             </div>
+           </div>
 
           <!-- Pagination -->
           <div *ngIf="pagination && pagination.totalPages > 1" class="px-6 py-4 border-t border-gray-200">
@@ -265,42 +249,7 @@ import { Subscription } from 'rxjs';
         </div>
       </div>
 
-      <!-- Modal de rejet -->
-      <div *ngIf="showRejectModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-        <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
-          <div class="mt-3">
-            <h3 class="text-lg font-medium text-gray-900 mb-4">Rejeter le commentaire</h3>
-            <div class="mb-4">
-              <label class="block text-sm font-medium text-gray-700 mb-2">Raison du rejet</label>
-              <textarea
-                [(ngModel)]="rejectReason"
-                rows="3"
-                class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-red-500"
-                placeholder="Expliquez pourquoi ce commentaire est rejeté..."
-              ></textarea>
-            </div>
-            <div class="flex space-x-3">
-              <button
-                (click)="confirmReject()"
-                [disabled]="!rejectReason.trim() || isRejecting"
-                class="flex-1 bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-4 rounded-md transition-colors duration-200 disabled:opacity-50"
-              >
-                <svg *ngIf="isRejecting" class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                </svg>
-                Confirmer le rejet
-              </button>
-              <button
-                (click)="cancelReject()"
-                class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 font-medium py-2 px-4 rounded-md transition-colors duration-200"
-              >
-                Annuler
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+      
     </div>
   `,
   styles: []
@@ -308,18 +257,12 @@ import { Subscription } from 'rxjs';
 export class ReportedCommentsComponent implements OnInit, OnDestroy {
   comments: CommentForModeration[] = [];
   pagination: PaginationInfo | null = null;
-  isLoading = false;
-  isRejecting = false;
-  
-  // Filtres
-  statusFilter = 'pending';
-  limit = 20;
-  currentPage = 1;
-  
-  // Modal de rejet
-  showRejectModal = false;
-  rejectReason = '';
-  commentToReject: CommentForModeration | null = null;
+     isLoading = false;
+   
+   // Filtres
+   statusFilter = 'pending';
+   limit = 20;
+   currentPage = 1;
   
   private subscriptions: Subscription[] = [];
 
@@ -331,22 +274,15 @@ export class ReportedCommentsComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    // Vérifier les permissions de modération
-    if (!this.authService.hasPermission('moderate_comments')) {
-              this.toastService.error('Accès refusé', 'Permissions de modération requises.');
+    // Vérifier les permissions d'accès aux commentaires signalés
+    if (!this.canAccessReportedComments()) {
+      this.toastService.error('Accès refusé', 'Permissions requises pour voir les commentaires signalés.');
       this.router.navigate(['/']);
       return;
     }
 
     // Charger les commentaires signalés
     this.loadReportedComments();
-
-    // S'abonner aux mises à jour
-    this.subscriptions.push(
-      this.moderationService.reportedComments$.subscribe(comments => {
-        this.comments = comments;
-      })
-    );
   }
 
   ngOnDestroy(): void {
@@ -361,8 +297,15 @@ export class ReportedCommentsComponent implements OnInit, OnDestroy {
     this.moderationService.getReportedComments(this.currentPage, this.limit, this.statusFilter).subscribe({
       next: (response) => {
         this.isLoading = false;
+        console.log('Réponse API commentaires signalés:', response);
         if (response.success) {
           this.pagination = response.pagination;
+          // Mettre à jour directement les commentaires depuis la réponse
+          if (response.data && Array.isArray(response.data)) {
+            this.comments = response.data;
+            console.log('Commentaires chargés:', this.comments);
+            console.log('Premier commentaire:', this.comments[0]);
+          }
         }
       },
       error: (error) => {
@@ -373,31 +316,7 @@ export class ReportedCommentsComponent implements OnInit, OnDestroy {
     });
   }
 
-  /**
-   * Approuve un commentaire
-   */
-  approveComment(commentId: string): void {
-    const comment = this.comments.find(c => c._id === commentId);
-    if (comment) {
-      comment.isProcessing = true;
-    }
-
-    this.moderationService.approveComment(commentId).subscribe({
-      next: (response) => {
-        if (response.success) {
-          this.toastService.success('Commentaire approuvé', 'Le commentaire a été approuvé avec succès');
-          // Le commentaire sera automatiquement retiré de la liste via l'observable
-        }
-      },
-      error: (error) => {
-        if (comment) {
-          comment.isProcessing = false;
-        }
-        this.toastService.error('Erreur d\'approbation', 'Erreur lors de l\'approbation du commentaire');
-        console.error('Erreur approbation:', error);
-      }
-    });
-  }
+  
 
   /**
    * Résout un signalement
@@ -410,14 +329,15 @@ export class ReportedCommentsComponent implements OnInit, OnDestroy {
       report.isProcessing = true;
     }
 
-    this.moderationService.resolveReport(commentId, reportId, action).subscribe({
-      next: (response) => {
-        if (response.success) {
-          const actionLabel = action === 'resolve' ? 'résolu' : 'rejeté';
-          this.toastService.success('Signalement traité', `Le signalement a été ${actionLabel} avec succès`);
-          // Les données seront automatiquement mises à jour via l'observable
-        }
-      },
+         this.moderationService.resolveReport(commentId, reportId, action).subscribe({
+       next: (response) => {
+         if (response.success) {
+           const actionLabel = action === 'resolve' ? 'résolu' : 'rejeté';
+           this.toastService.success('Signalement traité', `Le signalement a été ${actionLabel} avec succès`);
+           // Recharger les données pour refléter les changements
+           this.loadReportedComments();
+         }
+       },
       error: (error) => {
         if (report) {
           report.isProcessing = false;
@@ -428,56 +348,7 @@ export class ReportedCommentsComponent implements OnInit, OnDestroy {
     });
   }
 
-  /**
-   * Affiche le dialogue de rejet
-   */
-  showRejectDialog(comment: CommentForModeration): void {
-    this.commentToReject = comment;
-    this.rejectReason = '';
-    this.showRejectModal = true;
-  }
-
-  /**
-   * Confirme le rejet du commentaire
-   */
-  confirmReject(): void {
-    if (!this.commentToReject || !this.rejectReason.trim()) {
-      return;
-    }
-
-    this.isRejecting = true;
-    this.moderationService.rejectComment(this.commentToReject._id, this.rejectReason.trim()).subscribe({
-      next: (response) => {
-        this.isRejecting = false;
-        if (response.success) {
-          this.toastService.success('Commentaire rejeté', 'Le commentaire a été rejeté avec succès');
-          this.closeRejectModal();
-          // Le commentaire sera automatiquement retiré de la liste via l'observable
-        }
-      },
-      error: (error) => {
-        this.isRejecting = false;
-        this.toastService.error('Erreur de rejet', 'Erreur lors du rejet du commentaire');
-        console.error('Erreur rejet:', error);
-      }
-    });
-  }
-
-  /**
-   * Annule le rejet
-   */
-  cancelReject(): void {
-    this.closeRejectModal();
-  }
-
-  /**
-   * Ferme le modal de rejet
-   */
-  closeRejectModal(): void {
-    this.showRejectModal = false;
-    this.commentToReject = null;
-    this.rejectReason = '';
-  }
+  
 
   /**
    * Change de page
@@ -552,5 +423,24 @@ export class ReportedCommentsComponent implements OnInit, OnDestroy {
       'other': 'Autre'
     };
     return labels[reason] || reason;
+  }
+
+  /**
+   * Vérifie si l'utilisateur peut accéder aux commentaires signalés
+   */
+  canAccessReportedComments(): boolean {
+    const currentUser = this.authService.getCurrentUser();
+    return currentUser ? (
+      this.authService.hasPermission('moderate_comments') || 
+      this.authService.hasPermission('create_post') || 
+      currentUser.role === 'admin'
+    ) : false;
+  }
+
+  /**
+   * Fonction de suivi pour ngFor afin d'optimiser les mises à jour
+   */
+  trackByCommentId(index: number, comment: CommentForModeration): string {
+    return comment._id;
   }
 }
