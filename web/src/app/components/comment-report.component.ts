@@ -126,6 +126,17 @@ export class CommentReportComponent implements OnInit {
     if (!this.authService.isAuthenticated()) {
       console.warn('Utilisateur non connecté, impossible de signaler un commentaire');
     }
+
+    // S'abonner aux changements d'authentification
+    this.authService.isAuthenticated$.subscribe(isAuthenticated => {
+      if (!isAuthenticated && this.showReportForm) {
+        // Fermer le formulaire si l'utilisateur se déconnecte
+        this.showReportForm = false;
+        this.reportReason = '';
+        this.reportDescription = '';
+        this.toastService.info('Déconnexion', 'Vous avez été déconnecté. Le formulaire de signalement a été fermé.');
+      }
+    });
   }
 
   /**

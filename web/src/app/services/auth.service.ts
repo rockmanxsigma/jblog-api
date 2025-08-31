@@ -60,6 +60,13 @@ export class AuthService {
     const user = this.getStoredUser();
     
     if (token && user) {
+      // Vérifier si l'utilisateur n'est pas banni
+      if (user.isBanned) {
+        // Déconnecter automatiquement l'utilisateur banni
+        this.logout();
+        return;
+      }
+      
       this.currentUserSubject.next(user);
       this.isAuthenticatedSubject.next(true);
     }
@@ -177,5 +184,38 @@ export class AuthService {
   // Rafraîchir le token (optionnel)
   refreshToken(): Observable<any> {
     return this.http.post(`${this.API_URL}/auth/refresh-token`, {});
+  }
+
+  // Vérifier si l'utilisateur est banni
+  isUserBanned(): boolean {
+    const user = this.getCurrentUser();
+    return user?.isBanned || false;
+  }
+
+  // Forcer la déconnexion en cas de bannissement
+  forceLogoutDueToBan(): void {
+    this.logout();
+    // Optionnel : afficher un message à l'utilisateur
+    // Vous pouvez injecter ToastService ici si nécessaire
+  }
+
+  // Vérifier et mettre à jour le statut de l'utilisateur
+  checkUserStatus(): Observable<any> {
+    return this.http.get(`${this.API_URL}/auth/profile`).pipe(
+      tap((response: any) => {
+        if (response.success && response.user) {
+          const user = response.user;
+          
+          // Si l'utilisateur est banni, le déconnecter
+          if (user.isBanned) {
+            this.forceLogoutDueToBan();
+          } else {
+            // Mettre à jour les informations utilisateur
+            this.setStoredUser(user);
+            this.currentUserSubject.next(user);
+          }
+        }
+      })
+    );
   }
 }

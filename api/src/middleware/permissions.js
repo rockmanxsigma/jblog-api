@@ -399,6 +399,33 @@ const canDeleteComment = async (req, res, next) => {
   }
 };
 
+// Middleware pour vérifier si l'utilisateur peut gérer les utilisateurs (admin uniquement)
+const canManageUsers = async (req, res, next) => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({
+        success: false,
+        message: 'Authentification requise'
+      });
+    }
+
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'Accès administrateur requis pour la gestion des utilisateurs'
+      });
+    }
+
+    next();
+  } catch (error) {
+    console.error('Erreur lors de la vérification des permissions de gestion des utilisateurs:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erreur interne du serveur'
+    });
+  }
+};
+
 export {
   requirePermission,
   canCreatePost,
@@ -412,5 +439,6 @@ export {
   canLikePost,
   canLikeComment,
   canCreateComment,
-  canDeleteComment
+  canDeleteComment,
+  canManageUsers
 };

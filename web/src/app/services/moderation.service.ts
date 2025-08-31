@@ -259,6 +259,18 @@ export class ModerationService {
     );
   }
 
+  /**
+   * Supprime un commentaire (accessible aux modérateurs, publishers et admins)
+   */
+  deleteComment(commentId: string): Observable<ModerationResponse> {
+    return this.http.delete<ModerationResponse>(`http://localhost:5000/comments/${commentId}`).pipe(
+      catchError(error => {
+        console.error('Erreur lors de la suppression du commentaire:', error);
+        return throwError(() => new Error('Erreur lors de la suppression du commentaire'));
+      })
+    );
+  }
+
   // ===== MÉTHODES UTILITAIRES =====
   
   /**

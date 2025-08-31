@@ -7,6 +7,7 @@ import { MyPostsComponent } from './components/my-posts.component';
 import { ModerationDashboardComponent } from './components/moderation-dashboard.component';
 import { PendingCommentsComponent } from './components/pending-comments.component';
 import { ReportedCommentsComponent } from './components/reported-comments.component';
+import { UserManagementComponent } from './components/user-management.component';
 
 export const routes: Routes = [
   { path: '', component: PostListComponent },
@@ -23,6 +24,9 @@ export const routes: Routes = [
   { path: 'moderation', component: ModerationDashboardComponent },
   { path: 'moderation/pending', component: PendingCommentsComponent },
   { path: 'moderation/reported', component: ReportedCommentsComponent },
+  
+  // Routes d'administration (admin uniquement)
+  { path: 'admin/users', component: UserManagementComponent },
   
   { path: '**', redirectTo: '' }
 ];

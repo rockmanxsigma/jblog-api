@@ -9,6 +9,7 @@ import authRoutes from './routes/authRoutes.js';
 import commentRoutes from './routes/commentRoutes.js';
 import moderationRoutes from './routes/moderationRoutes.js';
 import uploadRoutes from './routes/uploadRoutes.js';
+import userManagementRoutes from './routes/userManagementRoutes.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 
 // Configuration des variables d'environnement
@@ -141,6 +142,7 @@ app.use('/', postRoutes);
 app.use('/comments', commentRoutes);
 app.use('/moderation', moderationRoutes);
 app.use('/upload', uploadRoutes);
+app.use('/admin/users', userManagementRoutes);
 
 // Middleware pour les routes non trouvées
 app.use(notFound);

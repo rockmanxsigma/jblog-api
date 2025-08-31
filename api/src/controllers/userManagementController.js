@@ -86,7 +86,6 @@ const updateUserRole = async (req, res) => {
   try {
     const { userId } = req.params;
     const { role } = req.body;
-    const adminId = req.user._id;
 
     // Vérifier que le rôle est valide
     if (!Object.values(User.ROLES).includes(role)) {
@@ -206,7 +205,6 @@ const banUser = async (req, res) => {
 const unbanUser = async (req, res) => {
   try {
     const { userId } = req.params;
-    const moderatorId = req.user._id;
 
     const user = await User.findById(userId);
     if (!user) {
@@ -420,14 +418,229 @@ const cleanupExpiredBans = async (req, res) => {
   }
 };
 
+// Mettre à jour un utilisateur (fonction générique)
+const updateUser = async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const { username, email, role, isActive, isBanned, profile } = req.body;
+    const adminId = req.user._id;
+
+    // Vérifier que l'utilisateur existe
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'Utilisateur non trouvé'
+      });
+    }
+
+    // Empêcher de modifier un admin (sauf par un autre admin)
+    if (user.role === 'admin' && req.user.role !== 'admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'Seuls les administrateurs peuvent modifier d\'autres administrateurs'
+      });
+    }
+
+    // Empêcher de se modifier soi-même (sauf pour certains champs)
+    const isSelfModification = user._id.toString() === adminId.toString();
+    if (isSelfModification && (role !== undefined || isActive !== undefined || isBanned !== undefined)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Vous ne pouvez pas modifier votre propre rôle ou statut'
+      });
+    }
+
+    // Validation du rôle
+    if (role && !Object.values(User.ROLES).includes(role)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Rôle invalide'
+      });
+    }
+
+    // Empêcher de changer le rôle du dernier admin
+    if (role && user.role === 'admin' && role !== 'admin') {
+      const adminCount = await User.countDocuments({ role: 'admin' });
+      if (adminCount <= 1) {
+        return res.status(400).json({
+          success: false,
+          message: 'Impossible de supprimer le dernier administrateur'
+        });
+      }
+    }
+
+    // Validation de l'email si fourni
+    if (email && email !== user.email) {
+      const existingUser = await User.findOne({ email, _id: { $ne: userId } });
+      if (existingUser) {
+        return res.status(400).json({
+          success: false,
+          message: 'Cet email est déjà utilisé par un autre utilisateur'
+        });
+      }
+    }
+
+    // Validation du nom d'utilisateur si fourni
+    if (username && username !== user.username) {
+      const existingUser = await User.findOne({ username, _id: { $ne: userId } });
+      if (existingUser) {
+        return res.status(400).json({
+          success: false,
+          message: 'Ce nom d\'utilisateur est déjà utilisé'
+        });
+      }
+    }
+
+    // Mise à jour des champs
+    if (username !== undefined) user.username = username;
+    if (email !== undefined) user.email = email;
+    if (role !== undefined) user.role = role;
+    if (isActive !== undefined) user.isActive = isActive;
+    if (isBanned !== undefined) {
+      if (isBanned && !user.isBanned) {
+        // Bannir l'utilisateur
+        await user.ban('permanent', 'Banni par un administrateur', adminId);
+      } else if (!isBanned && user.isBanned) {
+        // Débannir l'utilisateur
+        await user.unban();
+      }
+    }
+    if (profile !== undefined) {
+      user.profile = { ...user.profile, ...profile };
+    }
+
+    await user.save();
+
+    res.json({
+      success: true,
+      message: 'Utilisateur mis à jour avec succès',
+      data: user.toSafeObject()
+    });
+
+  } catch (error) {
+    console.error('Erreur lors de la mise à jour de l\'utilisateur:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erreur interne du serveur'
+    });
+  }
+};
+
+// Supprimer un utilisateur
+const deleteUser = async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const adminId = req.user._id;
+
+    // Vérifier que l'utilisateur existe
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'Utilisateur non trouvé'
+      });
+    }
+
+    // Empêcher de supprimer un admin (sauf par un autre admin)
+    if (user.role === 'admin' && req.user.role !== 'admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'Vous ne pouvez pas supprimer un administrateur'
+      });
+    }
+
+    // Empêcher de se supprimer soi-même
+    if (user._id.toString() === adminId.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: 'Vous ne pouvez pas supprimer votre propre compte'
+      });
+    }
+
+    // Supprimer l'utilisateur
+    await User.findByIdAndDelete(userId);
+
+    res.json({
+      success: true,
+      message: 'Utilisateur supprimé avec succès'
+    });
+
+  } catch (error) {
+    console.error('Erreur lors de la suppression de l\'utilisateur:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erreur interne du serveur'
+    });
+  }
+};
+
+// Obtenir les statistiques globales des utilisateurs
+const getGlobalUserStats = async (req, res) => {
+  try {
+    const totalUsers = await User.countDocuments();
+    const activeUsers = await User.countDocuments({ isActive: true, isBanned: false });
+    const bannedUsers = await User.countDocuments({ isBanned: true });
+    
+    // Nouveaux utilisateurs (7 derniers jours)
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+    const newUsersLast7Days = await User.countDocuments({
+      createdAt: { $gte: sevenDaysAgo }
+    });
+
+    // Utilisateurs par rôle
+    const usersByRole = await User.aggregate([
+      {
+        $group: {
+          _id: '$role',
+          count: { $sum: 1 }
+        }
+      }
+    ]);
+
+    const roleStats = {
+      user: 0,
+      moderator: 0,
+      publisher: 0,
+      admin: 0
+    };
+
+    usersByRole.forEach(role => {
+      roleStats[role._id] = role.count;
+    });
+
+    res.json({
+      success: true,
+      data: {
+        totalUsers,
+        activeUsers,
+        bannedUsers,
+        newUsersLast7Days,
+        usersByRole: roleStats
+      }
+    });
+
+  } catch (error) {
+    console.error('Erreur lors de la récupération des statistiques:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erreur interne du serveur'
+    });
+  }
+};
+
 export {
   getAllUsers,
   getUserById,
   updateUserRole,
+  updateUser,
   banUser,
   unbanUser,
   toggleUserStatus,
   getUserStats,
+  getGlobalUserStats,
   getBannedUsers,
-  cleanupExpiredBans
+  cleanupExpiredBans,
+  deleteUser
 };

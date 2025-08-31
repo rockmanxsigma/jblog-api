@@ -28,6 +28,14 @@ export const AuthInterceptor: HttpInterceptorFn = (request, next) => {
         // inject(Router).navigate(['/login']);
       }
       
+      // Gérer les erreurs de bannissement
+      if (error.status === 403 && error.error?.message?.includes('banni')) {
+        // Utilisateur banni - déconnexion forcée
+        authService.forceLogoutDueToBan();
+        // Optionnel : afficher un message spécifique
+        console.log('Utilisateur banni détecté - déconnexion forcée');
+      }
+      
       return throwError(() => error);
     })
   );

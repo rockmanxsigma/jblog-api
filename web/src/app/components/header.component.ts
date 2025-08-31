@@ -121,6 +121,18 @@ import { Subscription } from 'rxjs';
                   Commentaires signalés
                 </a>
                 
+                <!-- Lien de gestion des utilisateurs (visible uniquement pour les admins) -->
+                <a 
+                  *ngIf="canManageUsers()"
+                  href="/admin/users" 
+                  class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center"
+                >
+                  <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z"></path>
+                  </svg>
+                  Gestion des utilisateurs
+                </a>
+                
                 <button 
                   (click)="logout()"
                   class="block w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center"
@@ -303,5 +315,12 @@ export class HeaderComponent implements OnInit, OnDestroy {
       this.authService.hasPermission('create_post') || 
       this.currentUser.role === 'admin'
     ) : false;
+  }
+
+  /**
+   * Vérifie si l'utilisateur peut gérer les utilisateurs (admin uniquement)
+   */
+  canManageUsers(): boolean {
+    return this.currentUser ? this.currentUser.role === 'admin' : false;
   }
 }

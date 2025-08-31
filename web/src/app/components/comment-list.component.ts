@@ -4,16 +4,17 @@ import { FormsModule } from '@angular/forms';
 import { CommentService } from '../services/comment.service';
 import { AuthService } from '../services/auth.service';
 import { ToastService } from '../services/toast.service';
+import { AuthReloadService } from '../services/auth-reload.service';
 import { Comment } from '../models/comment.model';
 
 import { CommentLikeButtonComponent } from "./comment-like-button.component";
 import { CommentReplyFormComponent } from "./comment-reply-form.component";
-import { CommentReportComponent } from "./comment-report.component";
+import { CommentActionsComponent } from "./comment-actions.component";
 
 @Component({
   selector: 'app-comment-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, CommentLikeButtonComponent, CommentReplyFormComponent, CommentReportComponent],
+  imports: [CommonModule, FormsModule, CommentLikeButtonComponent, CommentReplyFormComponent, CommentActionsComponent],
   template: `
     <div class="space-y-6">
       <!-- En-tête des commentaires -->
@@ -151,12 +152,13 @@ import { CommentReportComponent } from "./comment-report.component";
               </button>
             </div>
 
-            <!-- Composant de signalement -->
+            <!-- Composant d'actions (signalement et suppression) -->
             <div class="flex items-center">
-              <app-comment-report
+              <app-comment-actions
                 [commentId]="comment._id"
                 (reportSubmitted)="onReportSubmitted()"
-              ></app-comment-report>
+                (commentDeleted)="onCommentDeleted()"
+              ></app-comment-actions>
             </div>
           </div>
 
@@ -300,6 +302,13 @@ import { CommentReportComponent } from "./comment-report.component";
                       [comment]="replyToReply"
                       (likeToggled)="onCommentLikeToggled($event, replyToReply)"
                     ></app-comment-like-button>
+
+                    <!-- Composant d'actions (signalement et suppression) -->
+                    <app-comment-actions
+                      [commentId]="replyToReply._id"
+                      (reportSubmitted)="onReportSubmitted()"
+                      (commentDeleted)="onCommentDeleted()"
+                    ></app-comment-actions>
                   </div>
                 </div>
               </div>
@@ -327,7 +336,8 @@ export class CommentListComponent implements OnInit, OnDestroy {
   constructor(
     private commentService: CommentService,
     private authService: AuthService,
-    private toastService: ToastService
+    private toastService: ToastService,
+    private authReloadService: AuthReloadService
   ) {}
 
   ngOnInit() {
@@ -335,17 +345,37 @@ export class CommentListComponent implements OnInit, OnDestroy {
     
     // S'abonner aux changements d'état d'authentification
     this.authService.isAuthenticated$.subscribe(isAuth => {
+      const wasAuthenticated = this.isAuthenticated;
       this.isAuthenticated = isAuth;
+      
+      // Recharger les commentaires si l'état d'authentification a changé
+      if (wasAuthenticated !== isAuth) {
+        console.log('État d\'authentification changé, rechargement des commentaires');
+        this.loadComments();
+      }
     });
 
     this.authService.currentUser$.subscribe(user => {
+      const previousUser = this.currentUser;
       this.currentUser = user;
+      
+      // Recharger les commentaires si l'utilisateur a changé (connexion/déconnexion)
+      if (previousUser !== user) {
+        console.log('Utilisateur changé, rechargement des commentaires');
+        this.loadComments();
+      }
     });
 
     // S'abonner aux changements de commentaires
     this.commentService.comments$.subscribe(comments => {
       console.log('CommentListComponent - Nouveaux commentaires reçus:', comments);
       this.comments = comments;
+    });
+
+    // S'abonner au service de rechargement d'authentification
+    this.authReloadService.reloadTrigger$.subscribe(() => {
+      console.log('Rechargement déclenché par changement d\'authentification');
+      this.loadComments();
     });
   }
 
@@ -524,5 +554,16 @@ export class CommentListComponent implements OnInit, OnDestroy {
   onReportSubmitted() {
     // Afficher un toast de confirmation
     this.toastService.success('Signalement envoyé', 'Votre signalement a été transmis à notre équipe de modération.');
+  }
+
+  /**
+   * Gère la suppression d'un commentaire
+   */
+  onCommentDeleted() {
+    // Recharger les commentaires pour mettre à jour les données
+    this.loadComments();
+    
+    // Afficher un toast de confirmation
+    this.toastService.success('Commentaire supprimé', 'Le commentaire et ses réponses ont été supprimés avec succès.');
   }
 }
