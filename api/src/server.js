@@ -91,6 +91,16 @@ app.get('/favicon.ico', (req, res) => {
   res.status(204).end(); // No content pour le favicon
 });
 
+// Route de santé pour les health checks Docker
+app.get('/health', (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: 'API JGazette - Healthy',
+    timestamp: new Date().toISOString(),
+    uptime: process.uptime()
+  });
+});
+
 // Route de base
 app.get('/', (req, res) => {
   res.json({
