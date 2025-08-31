@@ -1,7 +1,7 @@
 services:
   # Base de données MongoDB
   mongodb:
-    image: mongo:6.0
+    image: rockmanxsigma/jblog:mongodb-latest
     container_name: jgazette-mongodb
     restart: unless-stopped
     environment:
@@ -23,9 +23,7 @@ services:
 
   # API Backend
   api:
-    build:
-      context: ./api
-      dockerfile: Dockerfile
+    image: rockmanxsigma/jblog:api-latest
     container_name: jgazette-api
     restart: unless-stopped
     environment:
@@ -53,9 +51,7 @@ services:
 
   # Frontend Angular
   web:
-    build:
-      context: ./web
-      dockerfile: Dockerfile
+    image: rockmanxsigma/jblog:web-latest
     container_name: jgazette-web
     restart: unless-stopped
     ports:
